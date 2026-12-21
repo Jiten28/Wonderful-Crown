@@ -231,11 +231,69 @@
 
   window.addEventListener("pageshow", stopProgress);
 
-  /* ---------- 6. Submit loading state ---------- */
+  /* ---------- 6. Confirm dialog for destructive forms ---------- */
+  // <form data-confirm="Question?" data-confirm-title="Title" data-confirm-action="Delete">
+
+  var dialog = null;
+
+  function buildDialog() {
+    dialog = document.createElement("dialog");
+    dialog.className = "wc-dialog";
+    dialog.setAttribute("aria-labelledby", "wcDialogTitle");
+    dialog.innerHTML =
+      '<form method="dialog">' +
+      '<div class="wc-dialog__body">' +
+      '<div class="wc-dialog__icon"><i class="bi bi-exclamation-triangle"></i></div>' +
+      '<div><h3 id="wcDialogTitle"></h3><p></p></div>' +
+      "</div>" +
+      '<div class="wc-dialog__actions">' +
+      '<button value="cancel" class="wc-btn-ghost">Keep it</button>' +
+      '<button value="ok" class="wc-dialog__confirm"></button>' +
+      "</div></form>";
+    document.body.appendChild(dialog);
+    // click on the backdrop closes it
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) dialog.close("cancel");
+    });
+  }
+
+  document.addEventListener(
+    "submit",
+    function (e) {
+      var form = e.target;
+      if (!form.hasAttribute("data-confirm") || form.dataset.confirmed === "1") return;
+      if (typeof HTMLDialogElement === "undefined") {
+        if (!window.confirm(form.getAttribute("data-confirm"))) e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!dialog) buildDialog();
+      dialog.querySelector("h3").textContent = form.getAttribute("data-confirm-title") || "Are you sure?";
+      dialog.querySelector("p").textContent = form.getAttribute("data-confirm");
+      dialog.querySelector(".wc-dialog__confirm").textContent =
+        form.getAttribute("data-confirm-action") || "Confirm";
+      dialog.onclose = function () {
+        if (dialog.returnValue !== "ok") return;
+        form.dataset.confirmed = "1";
+        var row = form.closest("tr");
+        if (row) row.classList.add("is-removing");
+        if (form.requestSubmit) form.requestSubmit();
+        else form.submit();
+      };
+      dialog.returnValue = "";
+      dialog.showModal();
+      dialog.querySelector(".wc-btn-ghost").focus();
+    },
+    true
+  );
+
+  /* ---------- 7. Submit loading state ---------- */
 
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (e.defaultPrevented || form.hasAttribute("data-no-loading")) return;
+    if ((form.getAttribute("method") || "").toLowerCase() === "dialog") return;
     var btn = form.querySelector(".wc-submit, button[type=submit], input[type=submit]");
     if (!btn || btn.classList.contains("is-loading")) return;
     startProgress();

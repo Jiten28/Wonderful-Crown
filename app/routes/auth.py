@@ -10,10 +10,17 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required, login_user, logout_user
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app import bcrypt, db
-from app.forms.auth_forms import LoginForm, RegisterForm
+from app.forms.auth_forms import (
+    ForgotPasswordForm,
+    LoginForm,
+    RegisterForm,
+    ResetPasswordForm,
+)
 from app.models.user import User
+from app.utils.mailer import mail_configured, send_email
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -104,7 +111,108 @@ def logout():
     return redirect(url_for("home.home"))
 
 
-@auth_bp.route("/forgot-password")
+# ==========================
+# Password reset
+# ==========================
+
+def _serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="wc-password-reset")
+
+
+def _password_fingerprint(user):
+    # Tied to the current hash: once the password changes, old links die.
+    return user.password[-16:]
+
+
+def make_reset_token(user):
+    return _serializer().dumps({"uid": user.id, "fp": _password_fingerprint(user)})
+
+
+def load_reset_token(token):
+    """Return (user, error) for a reset token."""
+    try:
+        data = _serializer().loads(
+            token, max_age=current_app.config.get("RESET_TOKEN_MAX_AGE", 3600)
+        )
+    except SignatureExpired:
+        return None, "expired"
+    except BadSignature:
+        return None, "invalid"
+
+    user = db.session.get(User, data.get("uid"))
+    if not user or data.get("fp") != _password_fingerprint(user):
+        return None, "invalid"
+    return user, None
+
+
+def _send_reset_email(user):
+    link = url_for("auth.reset_password", token=make_reset_token(user), _external=True)
+    minutes = current_app.config.get("RESET_TOKEN_MAX_AGE", 3600) // 60
+    first = user.name.split()[0]
+
+    text = (
+        f"Hi {first},\n\n"
+        "We received a request to reset your Wonderful Crown password.\n"
+        f"Open this link to choose a new one (valid for {minutes} minutes):\n\n"
+        f"{link}\n\n"
+        "If you didn't ask for this, you can ignore this email — your password won't change.\n\n"
+        "— Wonderful Crown"
+    )
+    html = render_template(
+        "emails/reset_password.html", name=first, link=link, minutes=minutes
+    )
+    send_email(user.email, "Reset your Wonderful Crown password", text, html)
+    return link
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    flash("Password reset is coming soon. Please contact support for help.", "info")
-    return redirect(url_for("auth.login"))
+
+    if current_user.is_authenticated:
+        return redirect(url_for("profile.view_profile"))
+
+    form = ForgotPasswordForm()
+
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = User.query.filter(db.func.lower(User.email) == email).first()
+
+        dev_link = None
+        if user:
+            link = _send_reset_email(user)
+            # Local development without SMTP: show the link so the flow is testable
+            if current_app.debug and not mail_configured():
+                dev_link = link
+
+        # Same answer whether or not the account exists (no account probing)
+        return render_template(
+            "auth/forgot_password.html", form=form, sent_to=email, dev_link=dev_link
+        )
+
+    return render_template("auth/forgot_password.html", form=form)
+
+
+@auth_bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+
+    user, error = load_reset_token(token)
+    if error:
+        flash(
+            "That reset link has expired. Please request a new one."
+            if error == "expired"
+            else "That reset link is invalid or has already been used.",
+            "warning",
+        )
+        return redirect(url_for("auth.forgot_password"))
+
+    form = ResetPasswordForm()
+
+    if form.validate_on_submit():
+        user.password = bcrypt.generate_password_hash(form.password.data).decode("utf-8")
+        db.session.commit()
+        if current_user.is_authenticated:
+            logout_user()
+        flash("Your password has been updated. Please log in.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template("auth/reset_password.html", form=form, email=user.email)

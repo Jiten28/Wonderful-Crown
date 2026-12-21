@@ -37,6 +37,17 @@ class Config:
 
     ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 
+    # Outgoing email (password reset). See app/utils/mailer.py
+    MAIL_SERVER = os.getenv("MAIL_SERVER", "")
+    MAIL_PORT = os.getenv("MAIL_PORT", "587")
+    MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
+    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+    MAIL_SENDER = os.getenv("MAIL_SENDER", "")
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+
+    # Password reset links expire after one hour
+    RESET_TOKEN_MAX_AGE = 60 * 60
+
     # Avatar uploads: cap request size at 4 MB
     MAX_CONTENT_LENGTH = 4 * 1024 * 1024
 

@@ -82,6 +82,16 @@
       {% if request.endpoint == 'home.doctor' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
+    <a
+      class="app-nav__link {% if request.endpoint == 'home.appointments' %}active{% endif %}"
+      href="{{ url_for('home.appointments') }}"
+      data-label="Appointments"
+      {% if request.endpoint == 'home.appointments' %}aria-current="page"{% endif %}
+    >
+      <i class="bi bi-calendar2-check"></i><span>Appointments</span>
+      {% if request.endpoint == 'home.appointments' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
+    </a>
+
     {% if current_user.is_authenticated and current_user.is_admin %}
     <a
       class="app-nav__link {% if request.endpoint == 'home.admin' %}active{% endif %}"

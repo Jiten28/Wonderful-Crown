@@ -83,7 +83,20 @@ content %}
 {% endif %}
 
 <div class="dashboard-card mt-4">
-  <h3 class="mb-4">Recent Predictions</h3>
+  <div class="wc-card-head">
+    <h3 class="mb-0">Prediction History</h3>
+    {% if predictions %}
+    <form method="POST" action="{{ url_for('home.clear_history') }}"
+          data-confirm="Delete all {{ predictions|length }} predictions? This can't be undone."
+          data-confirm-title="Clear history"
+          data-confirm-action="Delete all">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="wc-btn-ghost wc-btn-ghost--danger" data-loading-text="Clearing…">
+        <i class="bi bi-trash3 me-1"></i>Clear history
+      </button>
+    </form>
+    {% endif %}
+  </div>
 
   {% if predictions %}
 
@@ -95,6 +108,8 @@ content %}
         <th>Confidence</th>
 
         <th>Date</th>
+
+        <th class="text-end"><span class="visually-hidden">Actions</span></th>
       </tr>
     </thead>
 
@@ -108,11 +123,23 @@ content %}
           <span
             class="confidence-pill {% if p.confidence >= 70 %}confidence-pill--high{% elif p.confidence >= 40 %}confidence-pill--med{% else %}confidence-pill--low{% endif %}"
           >
-            {{ p.confidence }}%
+            {{ p.confidence|pct }}
           </span>
         </td>
 
         <td>{{ p.created_at.strftime("%d-%m-%Y") }}</td>
+
+        <td class="text-end">
+          <form method="POST" action="{{ url_for('home.delete_prediction', prediction_id=p.id) }}"
+                data-confirm="Remove {{ p.disease|disease_name }} ({{ p.created_at.strftime('%d %b %Y') }}) from your history?"
+                data-confirm-title="Delete prediction"
+                data-confirm-action="Delete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="wc-icon-btn" aria-label="Delete this prediction" title="Delete">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </form>
+        </td>
       </tr>
 
       {% endfor %}

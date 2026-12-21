@@ -1,0 +1,95 @@
+{% extends "layout/app_base.html" %}
+{% block body_attrs %}data-particle-density="low"{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />{% endblock %}
+{% block title %}My Appointments{% endblock %}
+{% block content %}
+
+{% macro appt_row(a, kind) %}
+<li class="appt{% if a.status == 'Cancelled' %} appt--cancelled{% endif %}">
+  <div class="appt__date" aria-hidden="true">
+    <span class="appt__month">{{ a.appointment_date.strftime('%b') }}</span>
+    <span class="appt__day">{{ a.appointment_date.strftime('%d') }}</span>
+  </div>
+
+  <div class="appt__body">
+    <div class="appt__doctor">{{ a.doctor_name }}</div>
+    <div class="appt__meta">
+      {% if a.specialty %}<span><i class="bi bi-heart-pulse"></i>{{ a.specialty }}</span>{% endif %}
+      <span><i class="bi bi-calendar3"></i>{{ a.appointment_date.strftime('%A, %d %B %Y') }}</span>
+      {% if a.appointment_time %}<span><i class="bi bi-clock"></i>{{ a.appointment_time }}</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="appt__side">
+    {% if a.status == 'Cancelled' %}
+      <span class="appt__status appt__status--cancelled">Cancelled</span>
+    {% elif kind == 'upcoming' %}
+      {% set days = (a.appointment_date - today).days %}
+      <span class="appt__status appt__status--booked">
+        {% if days == 0 %}Today{% elif days == 1 %}Tomorrow{% else %}In {{ days }} days{% endif %}
+      </span>
+      <form method="POST" action="{{ url_for('home.cancel_appointment', appointment_id=a.id) }}"
+            data-confirm="Cancel your appointment with {{ a.doctor_name }} on {{ a.appointment_date.strftime('%d %b %Y') }}?"
+            data-confirm-title="Cancel appointment"
+            data-confirm-action="Yes, cancel it">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="wc-btn-ghost wc-btn-ghost--danger" data-loading-text="Cancelling…">Cancel</button>
+      </form>
+    {% else %}
+      <span class="appt__status">Completed</span>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+<header class="page-header">
+  <div class="page-header__bar">
+    <div>
+      <span class="wc-eyebrow">Care Schedule</span>
+      <h1>My Appointments</h1>
+      <p>Your booked consultations — cancel anything you can't make.</p>
+    </div>
+    <div class="page-header__actions">
+      <a href="{{ url_for('home.doctor') }}" class="btn btn-primary-custom">
+        <i class="bi bi-calendar2-plus me-2"></i>Book Appointment
+      </a>
+    </div>
+  </div>
+</header>
+
+{% if upcoming or past %}
+
+<div class="dashboard-card">
+  <div class="wc-card-head">
+    <h3 class="mb-0">Upcoming</h3>
+    <span class="wc-count">{{ upcoming|length }}</span>
+  </div>
+  {% if upcoming %}
+  <ul class="appt-list">{% for a in upcoming %}{{ appt_row(a, 'upcoming') }}{% endfor %}</ul>
+  {% else %}
+  <p class="result-empty mb-0">No upcoming appointments.</p>
+  {% endif %}
+</div>
+
+{% if past %}
+<div class="dashboard-card mt-4">
+  <div class="wc-card-head">
+    <h3 class="mb-0">Past &amp; cancelled</h3>
+    <span class="wc-count">{{ past|length }}</span>
+  </div>
+  <ul class="appt-list">{% for a in past %}{{ appt_row(a, 'past') }}{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% else %}
+
+<div class="dashboard-card wc-empty">
+  <div class="wc-empty__icon"><i class="bi bi-calendar2-heart"></i></div>
+  <h4>No appointments yet</h4>
+  <p>Find a specialist and book a consultation — it'll show up here.</p>
+  <a href="{{ url_for('home.doctor') }}" class="btn btn-primary-custom">Find a Specialist</a>
+</div>
+
+{% endif %}
+
+{% endblock %}

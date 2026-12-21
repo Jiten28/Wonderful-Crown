@@ -70,6 +70,7 @@
     font-weight:600;
     font-size:1.15rem;
     letter-spacing:.2px;
+    color:var(--text);
 }
 
 .auth-brand__mark img{
@@ -302,4 +303,52 @@
     .auth-pulse__dot{
         animation:none;
     }
+}
+
+/* ---------- Forgot / reset password ---------- */
+
+.auth-sent{
+    text-align:center;
+}
+
+.auth-sent__icon{
+    width:68px;
+    height:68px;
+    margin:0 auto 18px;
+    border-radius:20px;
+    display:grid;
+    place-items:center;
+    background:var(--chip-bg);
+    color:var(--primary);
+    font-size:1.9rem;
+    animation:auth-sent-pop .7s var(--ease-out) both;
+}
+
+@keyframes auth-sent-pop{
+    from{ opacity:0; transform:scale(.6) rotate(-8deg); }
+}
+
+.auth-sent p{
+    color:var(--text-light);
+    line-height:1.65;
+    margin-bottom:24px;
+}
+
+.auth-devlink{
+    margin:-6px 0 22px;
+    padding:12px 14px;
+    border-radius:var(--radius-sm);
+    border:1px dashed var(--accent);
+    background:var(--chip-med-bg);
+    color:var(--chip-med-text);
+    font-size:.85rem;
+    text-align:left;
+}
+
+.auth-devlink a{
+    display:block;
+    margin-top:4px;
+    font-weight:600;
+    color:inherit;
+    text-decoration:underline;
 }

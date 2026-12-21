@@ -1,0 +1,22 @@
+<aside class="auth-brand">
+  <a href="{{ url_for('home.home') }}" class="auth-brand__mark">
+    <img src="{{ url_for('static', filename='images/logo/Logo.svg') }}" alt="" />
+    <span>Wonderful Crown</span>
+  </a>
+
+  <div class="auth-pulse">
+    <span class="auth-pulse__dot"></span>
+    Account security
+  </div>
+
+  <ul class="auth-trust">
+    <li><i class="bi bi-shield-lock"></i> Reset links are single-use and expire after an hour.</li>
+    <li><i class="bi bi-envelope-check"></i> We only send them to the email on your account.</li>
+    <li><i class="bi bi-key"></i> Your password is stored hashed — never in plain text.</li>
+  </ul>
+
+  <div class="auth-brand__body">
+    <h3>{{ brand_title }}</h3>
+    <p>{{ brand_text }}</p>
+  </div>
+</aside>

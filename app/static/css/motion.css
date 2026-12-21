@@ -605,3 +605,300 @@ html #mainNavbar:has(.navbar-collapse.collapsing){
     0%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent), var(--shadow-md); }
     100%{ box-shadow:0 0 0 18px transparent, var(--shadow-md); }
 }
+
+/* ==========================
+   14. SHARED CONTROLS — card headers, ghost buttons, confirm dialog
+========================== */
+
+.wc-card-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:22px;
+}
+
+.wc-count{
+    min-width:30px;
+    height:26px;
+    padding:0 9px;
+    border-radius:var(--radius-pill);
+    display:inline-grid;
+    place-items:center;
+    background:var(--chip-bg);
+    color:var(--chip-text);
+    font-family:var(--font-mono);
+    font-size:.8rem;
+}
+
+.wc-btn-ghost{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 16px;
+    border-radius:var(--radius-pill);
+    border:1px solid var(--border-soft);
+    background:transparent;
+    color:var(--text);
+    font-size:.88rem;
+    font-weight:500;
+    transition:background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.wc-btn-ghost:hover{
+    background:var(--bg-tint);
+}
+
+.wc-btn-ghost--danger:hover{
+    color:var(--danger);
+    border-color:color-mix(in srgb, var(--danger) 50%, transparent);
+    background:color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.wc-btn-ghost .wc-spinner{
+    border-color:var(--border-soft);
+    border-top-color:var(--danger);
+}
+
+.wc-icon-btn{
+    width:34px;
+    height:34px;
+    border-radius:10px;
+    display:inline-grid;
+    place-items:center;
+    background:transparent;
+    color:var(--text-light);
+    transition:background-color .2s ease, color .2s ease;
+}
+
+.wc-icon-btn:hover{
+    color:var(--danger);
+    background:color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.wc-icon-btn.is-loading .wc-spinner{
+    border-color:var(--border-soft);
+    border-top-color:var(--danger);
+}
+
+.wc-icon-btn.is-loading span:last-child{
+    display:none;
+}
+
+/* Fade a table row out while its delete is submitting */
+tr.is-removing{
+    opacity:.35;
+    transition:opacity .3s ease;
+}
+
+/* Confirm dialog */
+.wc-dialog{
+    margin:auto; /* reset.css zeroes the UA margin that centres <dialog> */
+    width:min(420px, calc(100vw - 32px));
+    padding:0;
+    border:1px solid var(--border-soft);
+    border-radius:22px;
+    background:var(--surface);
+    color:var(--text);
+    box-shadow:var(--shadow-lg);
+}
+
+.wc-dialog::backdrop{
+    background:rgba(6,14,22,.55);
+}
+
+.wc-motion .wc-dialog[open]{
+    animation:wc-dialog-in .35s var(--ease-out-expo) both;
+}
+
+.wc-motion .wc-dialog[open]::backdrop{
+    animation:wc-fade-in .3s ease both;
+}
+
+@keyframes wc-dialog-in{
+    from{ opacity:0; transform:translateY(14px) scale(.96); }
+}
+
+@keyframes wc-fade-in{
+    from{ opacity:0; }
+}
+
+.wc-dialog__body{
+    padding:28px 28px 8px;
+    display:flex;
+    gap:16px;
+}
+
+.wc-dialog__icon{
+    flex-shrink:0;
+    width:44px;
+    height:44px;
+    border-radius:14px;
+    display:grid;
+    place-items:center;
+    background:color-mix(in srgb, var(--danger) 13%, var(--surface));
+    color:var(--danger);
+    font-size:1.25rem;
+}
+
+.wc-dialog h3{
+    font-family:var(--font-display);
+    font-size:1.2rem;
+    margin:2px 0 6px;
+}
+
+.wc-dialog p{
+    margin:0;
+    color:var(--text-light);
+    line-height:1.55;
+    font-size:.94rem;
+}
+
+.wc-dialog__actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    padding:20px 28px 26px;
+}
+
+.wc-dialog__confirm{
+    padding:10px 20px;
+    border-radius:var(--radius-pill);
+    background:var(--danger);
+    color:#fff;
+    font-weight:600;
+    font-size:.92rem;
+    transition:filter .2s ease, transform .1s ease;
+}
+
+.wc-dialog__confirm:hover{
+    filter:brightness(1.08);
+}
+
+.wc-dialog__confirm:active{
+    transform:scale(.97);
+}
+
+/* ==========================
+   15. APPOINTMENTS
+========================== */
+
+.appt-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin:0;
+}
+
+.appt{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:16px 18px;
+    border-radius:18px;
+    border:1px solid var(--border-soft);
+    background:color-mix(in srgb, var(--bg-tint) 45%, transparent);
+    transition:border-color .25s ease, transform .3s var(--ease-out-expo);
+}
+
+.appt:hover{
+    border-color:color-mix(in srgb, var(--primary) 40%, var(--border-soft));
+    transform:translateY(-2px);
+}
+
+.appt__date{
+    flex-shrink:0;
+    width:58px;
+    padding:8px 0;
+    border-radius:14px;
+    text-align:center;
+    background:var(--chip-bg);
+    color:var(--chip-text);
+    line-height:1.1;
+}
+
+.appt__month{
+    display:block;
+    font-family:var(--font-mono);
+    font-size:.7rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+}
+
+.appt__day{
+    display:block;
+    font-family:var(--font-display);
+    font-size:1.5rem;
+    font-weight:700;
+}
+
+.appt__body{
+    flex:1;
+    min-width:0;
+}
+
+.appt__doctor{
+    font-weight:600;
+    font-size:1.02rem;
+    margin-bottom:4px;
+}
+
+.appt__meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 16px;
+    color:var(--text-light);
+    font-size:.86rem;
+}
+
+.appt__meta i{
+    margin-right:6px;
+    color:var(--primary);
+}
+
+.appt__side{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-shrink:0;
+}
+
+.appt__status{
+    padding:5px 12px;
+    border-radius:var(--radius-pill);
+    background:var(--border-soft);
+    color:var(--text-light);
+    font-size:.78rem;
+    font-weight:600;
+    white-space:nowrap;
+}
+
+.appt__status--booked{
+    background:var(--chip-bg);
+    color:var(--chip-text);
+}
+
+.appt__status--cancelled{
+    background:color-mix(in srgb, var(--danger) 12%, transparent);
+    color:var(--danger);
+}
+
+.appt--cancelled .appt__doctor,
+.appt--cancelled .appt__date{
+    opacity:.55;
+}
+
+.appt--cancelled .appt__doctor{
+    text-decoration:line-through;
+}
+
+@media (max-width:640px){
+    .appt{
+        flex-wrap:wrap;
+    }
+    .appt__side{
+        width:100%;
+        justify-content:space-between;
+        padding-left:76px;
+    }
+}

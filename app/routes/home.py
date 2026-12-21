@@ -198,6 +198,7 @@ def dashboard():
         .filter(
             Appointment.user_id == current_user.id,
             Appointment.appointment_date >= date.today(),
+            Appointment.status != "Cancelled",
         )
         .order_by(Appointment.appointment_date.asc())
         .all()
@@ -299,6 +300,17 @@ def book_appointment():
                 )
                 return redirect(url_for("home.doctor"))
 
+        duplicate = Appointment.query.filter(
+            Appointment.user_id == current_user.id,
+            Appointment.doctor_name == form.doctor_name.data,
+            Appointment.appointment_date == form.appointment_date.data,
+            Appointment.appointment_time == form.appointment_time.data,
+            Appointment.status != "Cancelled",
+        ).first()
+        if duplicate:
+            flash("You already have this appointment booked.", "info")
+            return redirect(url_for("home.appointments"))
+
         appointment = Appointment(
             user_id=current_user.id,
             doctor_name=form.doctor_name.data,
@@ -316,6 +328,7 @@ def book_appointment():
             f"({form.appointment_time.data}).",
             "success"
         )
+        return redirect(url_for("home.appointments"))
 
     else:
         flash(
@@ -325,6 +338,95 @@ def book_appointment():
         )
 
     return redirect(url_for("home.doctor"))
+
+
+# ==========================
+# My Appointments
+# ==========================
+
+
+@home_bp.route("/appointments")
+@login_required
+def appointments():
+
+    items = (
+        Appointment.query
+        .filter_by(user_id=current_user.id)
+        .order_by(Appointment.appointment_date.desc(), Appointment.id.desc())
+        .all()
+    )
+
+    today = date.today()
+    upcoming = [
+        a for a in items
+        if a.appointment_date >= today and a.status != "Cancelled"
+    ]
+    upcoming.reverse()  # soonest first
+    past = [a for a in items if a not in upcoming]
+
+    return render_template(
+        "dashboard/appointments.html",
+        upcoming=upcoming,
+        past=past,
+        today=today,
+    )
+
+
+@home_bp.route("/appointments/<int:appointment_id>/cancel", methods=["POST"])
+@login_required
+def cancel_appointment(appointment_id):
+
+    appt = Appointment.query.filter_by(
+        id=appointment_id, user_id=current_user.id
+    ).first_or_404()
+
+    if appt.status == "Cancelled":
+        flash("That appointment was already cancelled.", "info")
+    elif appt.appointment_date < date.today():
+        flash("Past appointments can't be cancelled.", "warning")
+    else:
+        appt.status = "Cancelled"
+        db.session.commit()
+        flash(
+            f"Cancelled your appointment with {appt.doctor_name} on "
+            f"{appt.appointment_date.strftime('%d %b %Y')}.",
+            "success"
+        )
+
+    return redirect(url_for("home.appointments"))
+
+
+# ==========================
+# Prediction history management
+# ==========================
+
+
+@home_bp.route("/history/<int:prediction_id>/delete", methods=["POST"])
+@login_required
+def delete_prediction(prediction_id):
+
+    record = PredictionHistory.query.filter_by(
+        id=prediction_id, user_id=current_user.id
+    ).first_or_404()
+
+    db.session.delete(record)
+    db.session.commit()
+    flash("Prediction removed from your history.", "success")
+    return redirect(url_for("home.analytics"))
+
+
+@home_bp.route("/history/clear", methods=["POST"])
+@login_required
+def clear_history():
+
+    deleted = PredictionHistory.query.filter_by(user_id=current_user.id).delete()
+    db.session.commit()
+    flash(
+        f"Cleared {deleted} prediction{'s' if deleted != 1 else ''} from your history."
+        if deleted else "Your history was already empty.",
+        "success"
+    )
+    return redirect(url_for("home.analytics"))
 
 
 # Admin Page
