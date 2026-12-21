@@ -70,7 +70,7 @@
     font-weight:600;
     font-size:1.15rem;
     letter-spacing:.2px;
-    color:var(--text);
+    color:inherit;
 }
 
 .auth-brand__mark img{

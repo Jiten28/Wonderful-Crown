@@ -6,7 +6,9 @@
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-purple?logo=bootstrap)
 ![License](https://img.shields.io/badge/License-Educational-orange)
 
-An AI-powered Healthcare Recommendation System built with **Flask**, **Machine Learning**, and **Bootstrap** that predicts diseases based on user-selected symptoms and provides medicine recommendations, doctor suggestions, healthcare analytics, and administrative insights through an interactive dashboard.
+An AI-powered Healthcare Recommendation System built with **Flask**, **Machine Learning**, and **Bootstrap**. Users pick their symptoms, get a confidence-scored disease prediction with medicine, diet, precaution and workout guidance, and can book the matching specialist — all inside a fast, animated dashboard with light and dark themes.
+
+> ⚠️ **Disclaimer:** Wonderful Crown provides AI-generated guidance for educational purposes only. It is not a medical diagnosis. Always consult a qualified doctor.
 
 ---
 
@@ -19,120 +21,103 @@ An AI-powered Healthcare Recommendation System built with **Flask**, **Machine L
 
 # 🚀 Features
 
-## 👤 User Authentication
+## 👤 Accounts & Security
 
-- User Registration
-- Secure Login
-- Password Hashing using Flask-Bcrypt
-- Session Management with Flask-Login
-
----
-
-## 🤖 AI Disease Prediction
-
-- Predict diseases using a trained Machine Learning model
-- Confidence score for every prediction
-- Symptom-based disease diagnosis
-- Stores prediction history for every user
+- Registration and login (case-insensitive email)
+- Password hashing with Flask-Bcrypt, sessions with Flask-Login
+- **Forgot password** — single-use reset links emailed to the user, valid for 1 hour
+- CSRF protection on every form
+- Profile page with photo upload (max 4 MB), phone, bio and language
+- Friendly 403 / 404 / 413 / 500 error pages
 
 ---
 
-## 💊 Medicine Recommendation
+## 🤖 Smart Disease Prediction
 
-- AI-based medicine recommendation
-- Disease-specific suggestions
-- Recommendations generated immediately after prediction
-
----
-
-## 👨‍⚕️ Doctor Recommendation
-
-Provides specialist recommendations including:
-
-- Cardiologist
-- Neurologist
-- Dermatologist
-- Orthopedic
-- Pediatrician
-- Psychiatrist
-- ENT Specialist
-- Pulmonologist
-- Gastroenterologist
-- Gynecologist
-- Endocrinologist
-- Ophthalmologist
-
-> **Future Update:** Doctor contact details, hospital information, Google Maps integration, and appointment booking links will be added.
+- Searchable symptom picker plus a **Browse all symptoms** panel (131 symptoms)
+- **Live symptom suggestions** — after each pick, "You may also have" chips show the symptoms that usually come with the likely conditions
+- Progress meter nudging users to add at least 3 symptoms
+- **Top 3 possible conditions** with confidence scores
+- **Low-confidence guard** — with fewer than 3 symptoms or under 50% confidence, the app asks for more information instead of showing a misleading answer
+- **Urgency alerts** — red-flag symptoms (e.g. chest pain) trigger a "seek care immediately" warning; severe symptoms trigger "see a doctor soon"
+- Prediction history saved per user
 
 ---
 
-## 📊 Healthcare Analytics
+## 💊 Recommendations
 
-Interactive analytics dashboard featuring:
+For every confident prediction:
 
-- Total Predictions
-- Average Confidence
-- Most Predicted Disease
-- Prediction History
-- Bar Chart
-- Pie Chart
-- Line Chart
+- Disease description
+- Medicines
+- Diet recommendations
+- Precautions
+- Workout / lifestyle suggestions
+- Recommended specialist with a **one-click "Book" button**
 
 ---
 
-## 📈 Dashboard
+## 👨‍⚕️ AI Doctor & Appointments
 
-User Dashboard includes:
+- 12 specialties with a bookable doctor roster (`app/data/doctors.csv`)
+- Book an appointment by date and time slot (past dates/slots and duplicates are blocked)
+- **My Appointments** page — upcoming and past bookings, with cancel
 
-- Latest Prediction
-- Disease Statistics
-- Interactive Charts
-- Prediction Summary
+Specialties: Cardiologist, Dermatologist, Neurologist, Orthopedic, Pediatrician, ENT Specialist, Ophthalmologist, Gynecologist, Psychiatrist, Dentist, Pulmonologist, General Physician.
+
+---
+
+## 📈 Dashboard & 📊 Analytics
+
+- Total predictions, last confidence, last prediction, upcoming appointments
+- Disease distribution (pie) and statistics (bar) charts
+- Prediction frequency and confidence-over-time charts
+- Full prediction history — **delete single entries or clear all**
+- Export history as 📄 **PDF** or 📊 **Excel (.xlsx)**
 
 ---
 
 ## 🛡️ Admin Dashboard
 
-Accessible only to administrators.
+Accessible only to the administrator:
 
-Features include:
-
-- Total Users
-- Total Diseases
-- Total Predictions
-- Recent Prediction Activity
-- Overall Healthcare Statistics
-
-> Regular users cannot access the Admin Dashboard.
+- Total users, diseases and predictions
+- Average model confidence
+- Recent prediction activity across all users
 
 ---
 
-## 📄 Export Reports
+## ✨ UI & Experience
 
-Users can export their prediction history as:
-
-- 📄 PDF Report
-- 📊 Excel Report (.xlsx)
+- Light / dark theme with a circular reveal animation
+- Smooth page transitions (View Transitions API) with a gliding sidebar indicator
+- Collapsible sidebar (remembered between visits)
+- Staggered card reveals, animated counters, toast notifications, loading states
+- Ambient particle background that adapts to device performance
+- Fully responsive, keyboard accessible, and respects *reduced motion* settings
 
 ---
 
 # 🧠 Machine Learning Model
 
-The disease prediction model was trained using **Scikit-Learn** on a symptom-based healthcare dataset.
+The prediction model is a **Random Forest classifier** (Scikit-Learn) trained on a symptom-based dataset covering **41 diseases** and **132 symptoms**.
 
 The pipeline includes:
 
-- Data Preprocessing
-- Label Encoding
-- Disease Classification
-- Confidence Score Prediction
+- Data preprocessing and label encoding
+- Disease classification with probability-based confidence
+- Symptom co-occurrence profiles (powers the live suggestions)
+- Symptom severity weights (powers the urgency alerts)
 
-### Libraries Used
+### Retraining
 
-- Scikit-Learn
-- NumPy
-- Pandas
-- Joblib
+```bash
+python app/ml/train_model.py
+```
+
+This regenerates `disease_model.pkl`, `label_encoder.pkl`, `symptoms.json`, and the suggestion/severity lookup files.
+
+> **Note:** The training data is a public, largely synthetic dataset (about 300 unique symptom patterns). Predictions are reliable for clear symptom combinations but should not be treated as medical advice.
 
 ---
 
@@ -140,58 +125,56 @@ The pipeline includes:
 
 ## Backend
 
-- Flask
-- Flask-SQLAlchemy
-- Flask-Login
-- Flask-Bcrypt
-- WTForms
+- Flask, Flask-SQLAlchemy, Flask-Login, Flask-Bcrypt, Flask-WTF
+- itsdangerous (signed password-reset tokens)
+- Gunicorn (production server)
 
 ## Frontend
 
-- HTML5
-- CSS3
-- Bootstrap 5
-- JavaScript
-- Chart.js
-- Jinja2
+- HTML5, CSS3, Bootstrap 5, Bootstrap Icons
+- JavaScript, Chart.js, Select2, GSAP (landing page)
+- Jinja2 templates
 
 ## Machine Learning
 
-- Scikit-Learn
-- Pandas
-- NumPy
+- Scikit-Learn, Pandas, NumPy, Joblib
 
 ## Database
 
-- SQLite
+- SQLite (local) — PostgreSQL supported via `DATABASE_URL`
+
+## Email
+
+- Brevo HTTPS API or any SMTP server (standard library, no extra package)
 
 ## Report Generation
 
-- ReportLab (PDF)
-- OpenPyXL (Excel)
+- ReportLab (PDF), OpenPyXL (Excel)
 
 ---
 
 # 📂 Project Structure
 
 ```
-AI-Healthcare-Recommendation-System
+Wonderful-Crown
 │
 ├── app
-│   ├── forms
-│   ├── models
-│   ├── routes
-│   ├── templates
-│   ├── static
-│   ├── ml
-│   └── __init__.py
+│   ├── data            # Disease info, medicines, diets, precautions, workouts, doctors
+│   ├── forms           # WTForms (auth, booking, profile)
+│   ├── ml              # Model, training, prediction, suggestions & urgency logic
+│   ├── models          # User, PredictionHistory, Appointment
+│   ├── routes          # auth, home (dashboard/analytics/doctor/admin), prediction, profile
+│   ├── static          # CSS, JS, images, uploads
+│   ├── templates       # Jinja2 pages, layouts, error pages, email templates
+│   ├── utils           # Mailer (Brevo / SMTP)
+│   └── __init__.py     # App factory
 │
-├── dataset
-├── Document
-├── instance
+├── dataset             # Raw training data
+├── Document            # Project report
+├── screenshots
 │
-├── requirements.txt
 ├── config.py
+├── requirements.txt
 ├── run.py
 └── README.md
 ```
@@ -203,62 +186,67 @@ AI-Healthcare-Recommendation-System
 ## 1. Clone Repository
 
 ```bash
-git clone https://github.com/Jiten28/AI-Healthcare-Recommendation-System.git
+git clone https://github.com/Jiten28/Wonderful-Crown.git
+cd Wonderful-Crown
 ```
 
----
-
-## 2. Create Virtual Environment
+## 2. Create and Activate a Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
----
-
-## 3. Activate Virtual Environment
-
-### Windows
+**Windows**
 
 ```bash
 venv\Scripts\activate
 ```
 
-### Linux / macOS
+**Linux / macOS**
 
 ```bash
 source venv/bin/activate
 ```
 
----
-
-## 4. Install Dependencies
+## 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
+## 4. Configure Environment Variables
 
-## 5. Configure Environment Variables
-
-Create a `.env` file inside the project root.
+Create a `.env` file in the project root:
 
 ```env
-SECRET_KEY=your_secret_key
-JWT_SECRET_KEY=your_jwt_secret
+SECRET_KEY=your_long_random_secret
 ADMIN_EMAIL=your_email@example.com
+
+# Optional — defaults to a local SQLite file
+# DATABASE_URL=postgresql://user:password@host:5432/dbname
+
+# Optional — password reset emails (pick one)
+# Option A: Brevo (works on Render's free plan)
+# BREVO_API_KEY=your_brevo_api_key
+# MAIL_SENDER=Wonderful Crown <verified-sender@example.com>
+
+# Option B: SMTP, e.g. Gmail with an app password
+# MAIL_SERVER=smtp.gmail.com
+# MAIL_PORT=587
+# MAIL_USERNAME=you@gmail.com
+# MAIL_PASSWORD=your_app_password
+# MAIL_SENDER=Wonderful Crown <you@gmail.com>
 ```
 
----
+> If no email service is configured and the app runs in debug mode, the reset link is shown on screen so you can still test the flow locally.
 
-## 6. Run the Application
+## 5. Run the Application
 
 ```bash
 python run.py
 ```
 
-The application will be available at:
+Open:
 
 ```
 http://127.0.0.1:5000/
@@ -270,54 +258,58 @@ http://127.0.0.1:5000/
 
 The application is deployed on **Render**.
 
-**Live Demo:**
+- **Start command:** `gunicorn run:app`
+- Set `SECRET_KEY`, `ADMIN_EMAIL` and the email variables in the Render dashboard.
+- Render's free plan blocks SMTP ports, so use **Brevo** (`BREVO_API_KEY`) for password-reset emails there.
+- Render's free disk is temporary. Use a PostgreSQL database (`DATABASE_URL`) so accounts and history survive redeploys.
 
-https://wonderful-crown.onrender.com
+**Live Demo:** https://wonderful-crown.onrender.com
 
 ---
 
 # 🔑 Admin Access
 
-Admin privileges are automatically assigned to the email configured through the `ADMIN_EMAIL` environment variable.
-
-Regular users cannot access the Admin Dashboard.
+The account whose email matches `ADMIN_EMAIL` is given admin rights automatically on registration or login. Regular users cannot access the Admin Dashboard.
 
 ---
 
 # 📸 Project Preview
 
-
 | Landing Page | Dashboard |
 |--------------|-----------|
 | ![](screenshots/home.png) | ![](screenshots/dashboard.png) |
 
-| Prediction | Analytics |
-|------------|-----------|
-| ![](screenshots/prediction.png) | ![](screenshots/analytics.png) |
+| Smart Symptom Picker | Prediction Result |
+|----------------------|-------------------|
+| ![](screenshots/symptom_suggestions.png) | ![](screenshots/prediction.png) |
 
-| Medicine | Doctor Recommendation |
-|-----------|----------------------|
-| ![](screenshots/medicine.png) | ![](screenshots/doctor.png) |
+| Analytics | Medicine |
+|-----------|----------|
+| ![](screenshots/analytics.png) | ![](screenshots/medicine.png) |
 
-| Admin Dashboard | Footer |
+| AI Doctor | My Appointments |
+|-----------|-----------------|
+| ![](screenshots/doctor.png) | ![](screenshots/appointments.png) |
+
+| Admin Dashboard | Dark Mode |
+|-----------------|-----------|
+| ![](screenshots/admin.png) | ![](screenshots/dashboard_dark.png) |
+
+| Forgot Password | Footer |
 |-----------------|--------|
-| ![](screenshots/admin.png) | ![](screenshots/footer.png) |
+| ![](screenshots/forgot_password.png) | ![](screenshots/footer.png) |
 
 ---
 
 # 🚀 Future Roadmap
 
 - AI Doctor Chatbot (Ollama)
-- Doctor Appointment Booking
-- Hospital Finder
-- Google Maps Integration
-- Doctor Contact Details
-- Upload Medical Reports
-- Email Notifications
-- Multi-language Support
-- User Profile Management
-- PostgreSQL Cloud Database
-- REST API Support
+- Hospital Finder with Google Maps
+- Doctor contact details and availability calendar
+- Upload medical reports
+- Appointment reminder emails
+- Multi-language interface
+- REST API
 
 ---
 
@@ -339,6 +331,8 @@ Special thanks to the open-source community and the following technologies:
 - Bootstrap
 - Scikit-Learn
 - Chart.js
+- Select2
+- GSAP
 - ReportLab
 - OpenPyXL
 
