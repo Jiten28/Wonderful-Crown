@@ -30,7 +30,7 @@
   var REVEAL =
     ".page-header, .dashboard-stat, .chart-card, .analytics-card, .result-card," +
     " .disease-result-card, .doctor-result-card, .dashboard-card, .doctor-card," +
-    " .admin-table, .dashboard-hero .container, [data-reveal]";
+    " .admin-table, .dashboard-hero .container, .pf-inconclusive, .pf-alert, [data-reveal]";
 
   var revealEls = Array.prototype.slice.call(document.querySelectorAll(REVEAL)).filter(
     function (el) {

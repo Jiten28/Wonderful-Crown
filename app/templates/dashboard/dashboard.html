@@ -40,10 +40,7 @@
   <div class="col-lg-3 col-md-6">
     <div class="dashboard-stat">
       <i class="bi bi-cpu stat-icon"></i>
-      <h2>
-        {% if latest_prediction %} {{ latest_prediction.confidence }}% {% else
-        %} 0% {% endif %}
-      </h2>
+      <h2>{% if latest_prediction %}{{ latest_prediction.confidence|pct }}{% else %}—{% endif %}</h2>
 
       <p>Last Confidence</p>
     </div>
@@ -52,10 +49,7 @@
   <div class="col-lg-3 col-md-6">
     <div class="dashboard-stat">
       <i class="bi bi-capsule stat-icon"></i>
-      <h2 class="dashboard-stat__text">
-        {% if latest_prediction %} {{ latest_prediction.disease.replace("_", "
-        ").title() }} {% else %} - {% endif %}
-      </h2>
+      <h2 class="dashboard-stat__text">{% if latest_prediction %}{{ latest_prediction.disease|disease_name }}{% else %}—{% endif %}</h2>
 
       <p>Last Prediction</p>
     </div>
@@ -63,38 +57,49 @@
 
   <div class="col-lg-3 col-md-6">
     <div class="dashboard-stat">
-      <i class="bi bi-shield-lock stat-icon"></i>
-      <h2>24/7</h2>
-      <p>Availability</p>
+      <i class="bi bi-calendar2-check stat-icon"></i>
+      <h2>{{ upcoming|length }}</h2>
+      <p>
+        Upcoming Appointments
+        {% if upcoming %}<small class="stat-sub">Next: {{ upcoming[0].doctor_name }} · {{ upcoming[0].appointment_date.strftime('%d %b') }}</small>{% endif %}
+      </p>
     </div>
   </div>
 </div>
 
 <!-- ================= CHARTS ================= -->
 
+{% if chart_labels %}
 <div class="row g-4 mt-1">
   <div class="col-lg-6">
     <div class="chart-card">
       <h4>Disease Distribution</h4>
-
-      <canvas id="diseaseChart"></canvas>
+      <div class="chart-box"><canvas id="diseaseChart"></canvas></div>
     </div>
   </div>
 
   <div class="col-lg-6">
     <div class="chart-card">
       <h4>Prediction Statistics</h4>
-
-      <canvas id="predictionChart"></canvas>
+      <div class="chart-box"><canvas id="predictionChart"></canvas></div>
     </div>
   </div>
 </div>
+{% else %}
+<div class="dashboard-card wc-empty mt-4">
+  <div class="wc-empty__icon"><i class="bi bi-activity"></i></div>
+  <h4>No predictions yet</h4>
+  <p>Run your first assessment and your disease trends and statistics will appear here.</p>
+  <a href="{{ url_for('prediction.prediction') }}" class="btn btn-primary-custom">Start Prediction</a>
+</div>
+{% endif %}
 
 <script>
   const labels = {{ chart_labels|tojson }};
   const values = {{ chart_values|tojson }};
 </script>
 
+{% if chart_labels %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
 <script>
@@ -199,5 +204,6 @@
     document.addEventListener("wc:themechange", buildCharts);
   })();
 </script>
+{% endif %}
 
 {% endblock %}

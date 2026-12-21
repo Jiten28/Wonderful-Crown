@@ -1,5 +1,6 @@
 from flask import (
     abort,
+    request,
     Blueprint,
     render_template,
     send_file,
@@ -192,6 +193,16 @@ def dashboard():
         .all()
     )
 
+    upcoming = (
+        Appointment.query
+        .filter(
+            Appointment.user_id == current_user.id,
+            Appointment.appointment_date >= date.today(),
+        )
+        .order_by(Appointment.appointment_date.asc())
+        .all()
+    )
+
     chart_labels = [d.strip() for d, _ in rows]
     chart_values = [c for _, c in rows]
 
@@ -200,7 +211,8 @@ def dashboard():
         total_predictions=total_predictions,
         latest_prediction=latest_prediction,
         chart_labels=chart_labels,
-        chart_values=chart_values
+        chart_values=chart_values,
+        upcoming=upcoming
     )
 
 
@@ -250,7 +262,8 @@ def doctor():
         specialties=SPECIALTIES,
         doctors_by_specialty=_load_doctors(),
         booking_form=BookingForm(),
-        today=date.today().isoformat()
+        today=date.today().isoformat(),
+        focus=request.args.get("specialty", "")
     )
 
 

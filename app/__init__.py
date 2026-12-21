@@ -119,6 +119,28 @@ def create_app():
     app.register_blueprint(prediction_bp)
     app.register_blueprint(profile_bp)
 
+    @app.template_filter("initials")
+    def _initials(name):
+        parts = (name or "").split()
+        if not parts:
+            return "?"
+        first, last = parts[0][0], parts[-1][0] if len(parts) > 1 else ""
+        return (first + last).upper()
+
+    @app.template_filter("disease_name")
+    def _disease_name(name):
+        """'fungal_infection' -> 'Fungal infection'; keeps 'AIDS', 'GERD'."""
+        text = " ".join(str(name or "").replace("_", " ").split())
+        return text[:1].upper() + text[1:] if text else "—"
+
+    @app.template_filter("pct")
+    def _pct(value):
+        """82.61 -> '82.61%', 100.0 -> '100%'."""
+        try:
+            return f"{float(value):.2f}".rstrip("0").rstrip(".") + "%"
+        except (TypeError, ValueError):
+            return "—"
+
     _register_static_cache_busting(app)
     _register_error_handlers(app)
 

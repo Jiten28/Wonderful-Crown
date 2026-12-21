@@ -41,7 +41,8 @@ content %}
     {% for spec in specialties %} {% set doctors =
     doctors_by_specialty.get(spec.name, []) %}
     <div class="col-lg-4 col-md-6">
-      <div class="doctor-card">
+      <div class="doctor-card{% if focus == spec.name %} is-focus{% endif %}" id="spec-{{ spec.name|lower|replace(' ', '-') }}">
+        {% if focus == spec.name %}<span class="doctor-card__badge">Recommended for you</span>{% endif %}
         <i class="bi {{ spec.icon }} doctor-icon"></i>
         <h4>{{ spec.name }}</h4>
         <p>{{ spec.tagline }}</p>
@@ -160,7 +161,18 @@ content %}
     </div>
   </div>
 </div>
-{% endif %} {% endblock %} {% block js %} {% if current_user.is_authenticated %}
+{% endif %} {% endblock %} {% block js %}
+<script>
+  // Arriving from a prediction result: bring the recommended specialty into view
+  (function () {
+    var card = document.querySelector(".doctor-card.is-focus");
+    if (!card) return;
+    window.addEventListener("load", function () {
+      card.scrollIntoView({ block: "center", behavior: document.documentElement.classList.contains("wc-motion") ? "smooth" : "auto" });
+    });
+  })();
+</script>
+{% if current_user.is_authenticated %}
 <script>
   (function () {
     var modalEl = document.getElementById("bookingModal");

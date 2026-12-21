@@ -1,29 +1,44 @@
-{% extends "layout/app_base.html" %} {% block body_attrs %}data-particle-density="low"{% endblock %} {% block css %}
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
-/>
-<link
-  rel="stylesheet"
-  href="{{ url_for('static', filename='css/dashboard.css') }}"
-/>
-{% endblock %} {% block title %}AI Disease Prediction{% endblock %} {% block
-content %}
+{% extends "layout/app_base.html" %}
+{% block body_attrs %}data-particle-density="low"{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/prediction.css') }}" />
+{% endblock %}
+{% block title %}AI Disease Prediction{% endblock %}
+{% block content %}
+
+{% macro result_list(items, icon, empty) %}
+  {% if items %}
+  <ul class="result-list">
+    {% for item in items %}<li><i class="bi bi-check-circle-fill"></i> {{ item }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="result-empty">{{ empty }}</p>
+  {% endif %}
+{% endmacro %}
 
 <header class="page-header">
   <div class="page-header__bar">
     <div>
       <span class="wc-eyebrow">Diagnostic Console</span>
       <h1>AI Disease Prediction</h1>
-      <p>Select your symptoms and let Wonderful Crown predict the disease.</p>
+      <p>Pick your symptoms — the more you add, the more reliable the result.</p>
     </div>
   </div>
 </header>
 
 <div class="dashboard-card prediction-form">
-  <form method="POST" id="predictForm">
+  <form method="POST" id="predictForm" data-min="{{ min_symptoms }}" data-suggest-url="{{ url_for('prediction.suggest_symptoms') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <label class="form-label fw-semibold" for="symptomSelect">Select Symptoms</label>
+
+    <div class="pf-head">
+      <label class="form-label fw-semibold mb-0" for="symptomSelect">Your symptoms</label>
+      <div class="pf-meter" id="pfMeter" aria-live="polite">
+        <span class="pf-meter__track"><span class="pf-meter__fill" id="pfMeterFill"></span></span>
+        <small id="pfMeterText"></small>
+      </div>
+    </div>
 
     <select class="form-select symptom-select" id="symptomSelect" name="symptoms" multiple>
       {% for value, label in symptoms %}
@@ -31,42 +46,82 @@ content %}
       {% endfor %}
     </select>
 
-    <button type="submit" class="btn btn-primary-custom mt-4 wc-submit" data-loading-text="Analyzing symptoms…">
-      <span class="wc-submit__label"><i class="bi bi-cpu me-2"></i>Predict Disease</span>
-    </button>
+    <div class="pf-urgent" id="liveUrgency" role="alert" hidden></div>
+
+    <div class="pf-suggest">
+      <span class="pf-suggest__title" id="suggestTitle">{{ 'You may also have' if selected else 'Common symptoms' }}</span>
+      <div class="pf-chips" id="suggestChips">
+        {% for s in suggestions %}
+        <button type="button" class="pf-chip" data-value="{{ s.value }}"><i class="bi bi-plus"></i>{{ s.label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pf-browse" id="browsePanel" aria-hidden="true">
+      <div class="pf-browse__inner">
+        <div class="pf-browse__bar">
+          <i class="bi bi-search"></i>
+          <input type="search" id="browseFilter" class="pf-browse__filter" placeholder="Filter {{ symptoms|length }} symptoms" aria-label="Filter symptoms" />
+        </div>
+        <div class="pf-browse__grid" id="browseGrid">
+          {% for value, label in symptoms %}
+          <button type="button" class="pf-chip pf-chip--toggle" data-value="{{ value }}" aria-pressed="{{ 'true' if value in selected else 'false' }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="pf-actions">
+      <button type="submit" class="btn btn-primary-custom wc-submit" data-loading-text="Analyzing symptoms…">
+        <i class="bi bi-cpu me-2"></i>Predict Disease
+      </button>
+      <button type="button" class="btn btn-login" id="browseToggle" aria-expanded="false" aria-controls="browsePanel">
+        <i class="bi bi-list-ul me-2"></i>Browse all symptoms
+      </button>
+      <button type="button" class="pf-clear" id="clearSymptoms">Clear</button>
+    </div>
   </form>
 </div>
 
 {% if result %}
 
+{% if result.urgency %}
+<div class="pf-alert pf-alert--{{ result.urgency.level }}" role="alert">
+  <i class="bi {{ 'bi-exclamation-octagon-fill' if result.urgency.level == 'emergency' else 'bi-exclamation-triangle-fill' }}"></i>
+  <div>
+    <strong>{{ 'Urgent' if result.urgency.level == 'emergency' else 'See a doctor soon' }}</strong>
+    <p>{{ result.urgency.message }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if result.conclusive %}
+{% set rec = result.recommendation %}
+
 <div class="disease-result-card" id="predictionResult" tabindex="-1">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-4">
-    <div>
-      <span class="signal-badge">AI Prediction</span>
-      <div class="disease-result-name mt-3">
-        {{ result.disease.replace("_", " ").title() }}
-      </div>
+    <div class="flex-grow-1">
+      <span class="signal-badge">Most likely condition</span>
+      <div class="disease-result-name mt-3">{{ result.disease|disease_name }}</div>
+      {% if rec.description %}<p class="mt-3 mb-0">{{ rec.description }}</p>{% endif %}
 
-      {% if result.recommendation.description %}
-      <p class="mt-3 mb-0">{{ result.recommendation.description }}</p>
+      {% if result.top|length > 1 %}
+      <div class="pf-others">
+        <span class="pf-others__title">Other possibilities</span>
+        {% for t in result.top[1:] %}
+        <span class="pf-others__item">{{ t.disease|disease_name }} <b>{{ t.confidence|round|int }}%</b></span>
+        {% endfor %}
+      </div>
       {% endif %}
     </div>
 
-    <div
-      class="wc-ring"
-      id="confidenceRing"
-      data-pct="{{ result.confidence | round | int }}"
-      style="--pct: {{ result.confidence | round | int }}"
-    >
+    <div class="wc-ring" id="confidenceRing" data-pct="{{ result.confidence | round | int }}" style="--pct: {{ result.confidence | round | int }}">
       <svg viewBox="0 0 120 120">
         <circle class="wc-ring__track" cx="60" cy="60" r="54"></circle>
         <circle class="wc-ring__fill" cx="60" cy="60" r="54"></circle>
       </svg>
       <span class="wc-ring__label">
-        <span>
-          <span class="wc-ring__value">{{ result.confidence | round | int }}</span
-          ><span class="wc-ring__unit">%</span>
-        </span>
+        <span><span class="wc-ring__value">{{ result.confidence | round | int }}</span><span class="wc-ring__unit">%</span></span>
         <span class="wc-ring__caption">Confidence</span>
       </span>
     </div>
@@ -76,145 +131,82 @@ content %}
 <div class="row g-4 mt-1">
   <div class="col-lg-6">
     <div class="result-card">
-      <div class="result-card-heading">
-        <div class="result-card-icon"><i class="bi bi-capsule"></i></div>
-        <h4>Medicines</h4>
-      </div>
-
-      {% if result.recommendation.medicines %}
-      <ul class="result-list">
-        {% for med in result.recommendation.medicines %}
-        <li><i class="bi bi-check-circle-fill"></i> {{ med }}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="result-empty">No medicines available.</p>
-      {% endif %}
+      <div class="result-card-heading"><div class="result-card-icon"><i class="bi bi-capsule"></i></div><h4>Medicines</h4></div>
+      {{ result_list(rec.medicines, 'bi-capsule', 'No medicines available.') }}
     </div>
   </div>
-
   <div class="col-lg-6">
     <div class="result-card">
-      <div class="result-card-heading">
-        <div class="result-card-icon"><i class="bi bi-basket"></i></div>
-        <h4>Diet Recommendations</h4>
-      </div>
-
-      {% if result.recommendation.diet %}
-      <ul class="result-list">
-        {% for item in result.recommendation.diet %}
-        <li><i class="bi bi-check-circle-fill"></i> {{ item }}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="result-empty">No diet recommendations available.</p>
-      {% endif %}
+      <div class="result-card-heading"><div class="result-card-icon"><i class="bi bi-basket"></i></div><h4>Diet Recommendations</h4></div>
+      {{ result_list(rec.diet, 'bi-basket', 'No diet recommendations available.') }}
     </div>
   </div>
-
   <div class="col-lg-6">
     <div class="result-card">
-      <div class="result-card-heading">
-        <div class="result-card-icon">
-          <i class="bi bi-shield-check"></i>
-        </div>
-        <h4>Precautions</h4>
-      </div>
-
-      {% if result.recommendation.precautions %}
-      <ul class="result-list">
-        {% for item in result.recommendation.precautions %}
-        <li><i class="bi bi-check-circle-fill"></i> {{ item }}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="result-empty">No precautions available.</p>
-      {% endif %}
+      <div class="result-card-heading"><div class="result-card-icon"><i class="bi bi-shield-check"></i></div><h4>Precautions</h4></div>
+      {{ result_list(rec.precautions, 'bi-shield-check', 'No precautions available.') }}
     </div>
   </div>
-
   <div class="col-lg-6">
     <div class="result-card">
-      <div class="result-card-heading">
-        <div class="result-card-icon">
-          <i class="bi bi-bicycle"></i>
-        </div>
-        <h4>Workout Suggestions</h4>
-      </div>
-
-      {% if result.recommendation.workout %}
-      <ul class="result-list">
-        {% for item in result.recommendation.workout %}
-        <li><i class="bi bi-check-circle-fill"></i> {{ item }}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="result-empty">No workout suggestions available.</p>
-      {% endif %}
+      <div class="result-card-heading"><div class="result-card-icon"><i class="bi bi-bicycle"></i></div><h4>Workout Suggestions</h4></div>
+      {{ result_list(rec.workout, 'bi-bicycle', 'No workout suggestions available.') }}
     </div>
   </div>
 </div>
 
-{% if result.recommendation.doctor %}
 <div class="doctor-result-card">
-  <div class="result-card-icon">
-    <i class="bi bi-person-badge"></i>
+  <div class="result-card-icon"><i class="bi bi-person-badge"></i></div>
+  <div class="flex-grow-1">
+    <h4>Recommended specialist</h4>
+    <p>{{ rec.doctor }}{% if not result.booking.exact %} <small class="text-muted-soft">— not listed yet; a General Physician can refer you</small>{% endif %}</p>
   </div>
-  <div>
-    <h4>Recommended Doctor</h4>
-    <p>{{ result.recommendation.doctor }}</p>
+  <a href="{{ result.booking.url }}" class="btn btn-primary-custom">
+    <i class="bi bi-calendar2-plus me-2"></i>Book a {{ result.booking.specialty }}
+  </a>
+</div>
+
+{% else %}
+
+<div class="pf-inconclusive" id="predictionResult" tabindex="-1">
+  <div class="pf-inconclusive__icon"><i class="bi bi-search-heart"></i></div>
+  <div class="flex-grow-1">
+    <h3>Not enough information yet</h3>
+    <p>
+      {% if selected|length < min_symptoms %}
+      You've added {{ selected|length }} symptom{{ '' if selected|length == 1 else 's' }}. Add at least {{ min_symptoms }} for a reliable result
+      {%- else %}
+      The model is only {{ result.confidence|round|int }}% sure with these symptoms. Add a few more for a reliable result
+      {%- endif %} — the suggestions above are a good place to start.
+    </p>
+
+    {% if result.top %}
+    <span class="pf-others__title">Possible matches so far</span>
+    <div class="pf-matches">
+      {% for t in result.top %}
+      <div class="pf-match">
+        <span class="pf-match__name">{{ t.disease|disease_name }}</span>
+        <span class="pf-match__bar"><span style="--w: {{ t.confidence }}%"></span></span>
+        <span class="pf-match__pct">{{ t.confidence|round|int }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
   </div>
 </div>
-{% endif %} {% endif %}
 
-{% endblock %} {% block js %}
+{% endif %}
+{% endif %}
 
+<p class="pf-disclaimer">
+  <i class="bi bi-info-circle me-1"></i>
+  Wonderful Crown gives AI-generated guidance for information only. It is not a medical diagnosis — always consult a qualified doctor before taking any medicine.
+</p>
+
+{% endblock %}
+
+{% block js %}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script>
-  $(function () {
-    $(".symptom-select").select2({
-      placeholder: "Search symptoms...",
-      allowClear: true,
-      width: "100%",
-    });
-  });
-</script>
-
-<script>
-  // Confidence ring: render filled by default (works without JS), then
-  // animate 0 -> value for the draw reveal unless reduced motion is set.
-  (function () {
-    var result = document.getElementById("predictionResult");
-    if (result) {
-      // Bring the fresh result into view once the page settles
-      window.addEventListener("load", function () {
-        result.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-          block: "start",
-        });
-        result.focus({ preventScroll: true });
-      });
-    }
-
-    var ring = document.getElementById("confidenceRing");
-    if (!ring) return;
-
-    var target = ring.getAttribute("data-pct");
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduce) {
-      ring.style.setProperty("--pct", target);
-      return;
-    }
-
-    ring.style.setProperty("--pct", 0);
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        ring.style.setProperty("--pct", target);
-      });
-    });
-  })();
-</script>
-
+<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
 {% endblock %}

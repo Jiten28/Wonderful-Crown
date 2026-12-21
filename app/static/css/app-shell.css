@@ -344,3 +344,190 @@
         padding:24px 18px 56px;
     }
 }
+
+/* =====================================================
+   COLLAPSIBLE RAIL (desktop) — toggled by #appRailToggle,
+   remembered in localStorage, applied before first paint
+   via html.wc-rail (see layout/_head.html).
+===================================================== */
+
+:root{
+    --rail-w:264px;
+    --rail-w-collapsed:84px;
+    --topbar-h:75px;
+}
+
+.app-rail-toggle{
+    width:100%;
+    background:transparent;
+    text-align:left;
+    cursor:pointer;
+}
+
+.app-rail-toggle i{
+    transition:transform .4s var(--ease-out);
+}
+
+@media (min-width:993px){
+    .app-sidebar{
+        width:var(--rail-w);
+        transition:width .42s var(--ease-out), padding .42s var(--ease-out);
+    }
+
+    .app-main{
+        margin-left:var(--rail-w);
+        transition:margin-left .42s var(--ease-out);
+    }
+
+    .app-nav__link > span:not(.app-nav__indicator),
+    .app-brand__text{
+        white-space:nowrap;
+        transition:opacity .22s ease;
+    }
+
+    html.wc-rail .app-sidebar{
+        width:var(--rail-w-collapsed);
+    }
+
+    html.wc-rail .app-main{
+        margin-left:var(--rail-w-collapsed);
+    }
+
+    html.wc-rail .app-nav__link{
+        padding-left:16px;
+        padding-right:16px;
+    }
+
+    html.wc-rail .app-nav__link > span:not(.app-nav__indicator),
+    html.wc-rail .app-brand__text{
+        opacity:0;
+        pointer-events:none;
+    }
+
+    html.wc-rail .app-rail-toggle i{
+        transform:scaleX(-1);
+    }
+
+    /* Tooltip labels while collapsed */
+    html.wc-rail .app-nav__link[data-label]:hover::after{
+        content:attr(data-label);
+        position:absolute;
+        left:calc(100% + 14px);
+        top:50%;
+        transform:translateY(-50%);
+        padding:6px 11px;
+        border-radius:8px;
+        background:var(--secondary);
+        color:#fff;
+        font-size:.82rem;
+        font-weight:500;
+        white-space:nowrap;
+        box-shadow:var(--shadow-sm);
+        pointer-events:none;
+        z-index:5;
+        animation:rail-tip .2s var(--ease-out) both;
+    }
+
+    html.wc-rail .app-content-zone #particleCanvas{
+        left:var(--rail-w-collapsed);
+    }
+}
+
+@keyframes rail-tip{
+    from{ opacity:0; transform:translate(-4px, -50%); }
+}
+
+@media (max-width:992px){
+    .app-rail-toggle{
+        display:none;
+    }
+}
+
+/* Particles start below the sticky top bar so its blur never
+   has to be recomputed on every animation frame. */
+.app-content-zone #particleCanvas{
+    top:var(--topbar-h);
+}
+
+/* =====================================================
+   TOP BAR — balanced account pill + matching theme button
+===================================================== */
+
+.app-topbar,
+#mainNavbar{
+    --pill-h:46px;
+}
+
+.theme-toggle{
+    width:var(--pill-h, 42px);
+    height:var(--pill-h, 42px);
+    flex-shrink:0;
+}
+
+.user-dropdown{
+    display:inline-flex !important;
+    align-items:center;
+    gap:10px;
+    height:var(--pill-h, 46px);
+    padding:4px 14px 4px 4px !important;
+    border-radius:var(--radius-pill) !important;
+    line-height:1;
+    box-shadow:none !important;
+    transition:border-color .2s ease, background-color .2s ease;
+}
+
+.user-dropdown:hover,
+.user-dropdown[aria-expanded="true"]{
+    border-color:var(--primary) !important;
+}
+
+.user-dropdown .user-avatar{
+    width:36px;
+    height:36px;
+    flex-shrink:0;
+    font-size:.8rem;
+    letter-spacing:.04em;
+}
+
+.user-dropdown__name{
+    font-weight:600;
+    font-size:.95rem;
+    color:var(--text);
+}
+
+.user-dropdown__chev{
+    font-size:.75rem;
+    color:var(--text-light);
+    transition:transform .3s var(--ease-out);
+}
+
+.user-dropdown[aria-expanded="true"] .user-dropdown__chev{
+    transform:rotate(180deg);
+}
+
+.user-menu{
+    min-width:230px;
+    padding:8px;
+    border-radius:16px;
+    border:1px solid var(--border-soft);
+    background:var(--surface);
+    margin-top:8px !important;
+}
+
+.user-menu .dropdown-item{
+    border-radius:10px;
+    padding:9px 12px;
+    color:var(--text);
+}
+
+.user-menu .dropdown-item:hover{
+    background:var(--bg-tint);
+}
+
+.user-menu.show{
+    animation:menu-in .22s var(--ease-out) both;
+}
+
+@keyframes menu-in{
+    from{ opacity:0; transform:translateY(-6px) scale(.98); }
+}

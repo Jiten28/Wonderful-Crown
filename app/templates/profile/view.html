@@ -31,7 +31,7 @@
         />
         {% else %}
         <div class="profile-photo profile-photo-initials">
-          {{ current_user.name[:2].upper() }}
+          {{ current_user.name|initials }}
         </div>
         {% endif %}
 
@@ -98,7 +98,7 @@
           />
           {% else %}
           <div class="profile-photo profile-photo-initials">
-            {{ current_user.name[:2].upper() }}
+            {{ current_user.name|initials }}
           </div>
           {% endif %}
 

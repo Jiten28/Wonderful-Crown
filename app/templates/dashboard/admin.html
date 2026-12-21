@@ -80,7 +80,7 @@
       <tr>
         <td>{{ p.user.name }}</td>
 
-        <td>{{ p.disease.replace('_',' ').title() }}</td>
+        <td>{{ p.disease|disease_name }}</td>
 
         <td><span class="status-pill">Completed</span></td>
 

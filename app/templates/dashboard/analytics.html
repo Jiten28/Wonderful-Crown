@@ -46,7 +46,7 @@ content %}
     <div class="dashboard-stat">
       <i class="bi bi-virus stat-icon"></i>
       <h2 class="dashboard-stat__text">
-        {% if most_predicted %} {{ most_predicted.replace("_"," ").title() }} {%
+        {% if most_predicted %} {{ most_predicted|disease_name }} {%
         else %} No Data {% endif %}
       </h2>
 
@@ -69,14 +69,14 @@ content %}
   <div class="col-lg-6">
     <div class="chart-card">
       <h4>Disease Frequency</h4>
-      <canvas id="freqChart"></canvas>
+      <div class="chart-box"><canvas id="freqChart"></canvas></div>
     </div>
   </div>
 
   <div class="col-lg-6">
     <div class="chart-card">
       <h4>Confidence Over Time</h4>
-      <canvas id="confidenceChart"></canvas>
+      <div class="chart-box"><canvas id="confidenceChart"></canvas></div>
     </div>
   </div>
 </div>
@@ -102,7 +102,7 @@ content %}
       {% for p in predictions|reverse %}
 
       <tr>
-        <td>{{ p.disease.replace("_"," ").title() }}</td>
+        <td>{{ p.disease|disease_name }}</td>
 
         <td>
           <span
@@ -132,7 +132,7 @@ content %}
   {% set _confidences = [] %}
   {% set _dates = [] %}
   {% for p in predictions %}
-    {% set _ = _diseases.append(p.disease.replace('_', ' ').title()) %}
+    {% set _ = _diseases.append(p.disease|disease_name) %}
     {% set _ = _confidences.append(p.confidence) %}
     {% set _ = _dates.append(p.created_at.strftime('%d-%m-%Y')) %}
   {% endfor %}

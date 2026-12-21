@@ -26,6 +26,36 @@
     if (e.target.closest(".app-nav__link, .app-usercard")) setOpen(false);
   });
 
+  /* ---------- Collapsible rail (desktop) ---------- */
+
+  var railBtn = document.getElementById("appRailToggle");
+  var root = document.documentElement;
+
+  function syncRailButton() {
+    var collapsed = root.classList.contains("wc-rail");
+    if (!railBtn) return;
+    railBtn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+    railBtn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+    var label = railBtn.querySelector("span");
+    if (label) label.textContent = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  }
+
+  if (railBtn) {
+    syncRailButton();
+    railBtn.addEventListener("click", function () {
+      var collapsed = !root.classList.contains("wc-rail");
+      root.classList.toggle("wc-rail", collapsed);
+      try {
+        localStorage.setItem("wc-rail", collapsed ? "1" : "0");
+      } catch (err) {}
+      syncRailButton();
+      // let charts / particles re-measure once the width has settled
+      setTimeout(function () {
+        window.dispatchEvent(new Event("resize"));
+      }, 450);
+    });
+  }
+
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && shell.classList.contains("drawer-open")) {
       setOpen(false);

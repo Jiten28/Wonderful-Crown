@@ -13,6 +13,7 @@
         stored ||
         (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       root.setAttribute("data-theme", theme);
+      if (localStorage.getItem("wc-rail") === "1") root.classList.add("wc-rail");
     } catch (e) {}
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("wc-motion");

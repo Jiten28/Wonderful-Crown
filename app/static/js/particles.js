@@ -91,7 +91,27 @@
     }
   }
 
-  function step() {
+  // Adaptive quality: if the device can't hold ~50fps, thin the field.
+  var frameCount = 0;
+  var frameStart = 0;
+  var downgrades = 0;
+
+  function watchFrameRate(now) {
+    if (!frameStart) frameStart = now;
+    frameCount++;
+    if (frameCount === 90) {
+      var avg = (now - frameStart) / frameCount;
+      if (avg > 20 && downgrades < 2 && particles.length > 12) {
+        particles = particles.filter(function (_, i) { return i % 2 === 0; });
+        downgrades++;
+      }
+      frameCount = 0;
+      frameStart = now;
+    }
+  }
+
+  function step(now) {
+    watchFrameRate(now);
     var scroll = window.scrollY;
     var shift = (scroll - lastScroll) * PARALLAX;
     lastScroll = scroll;
@@ -148,6 +168,8 @@
   function start() {
     if (rafId === null) {
       lastScroll = window.scrollY;
+      frameStart = 0;
+      frameCount = 0;
       rafId = requestAnimationFrame(step);
     }
   }

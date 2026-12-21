@@ -52,3 +52,11 @@ with open(
     json.dump(list(X.columns), f, indent=4)
 
 print("Training Completed Successfully!")
+
+# Rebuild the suggestion/severity lookups for the new model
+import sys  # noqa: E402
+
+sys.path.insert(0, BASE_DIR)
+from app.ml.build_meta import build  # noqa: E402
+
+build()

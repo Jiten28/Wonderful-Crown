@@ -32,7 +32,7 @@ content %}
 <div class="disease-result-card">
   <span class="signal-badge">Latest Prediction</span>
   <div class="disease-result-name mt-3">
-    {{ latest.disease.replace("_", " ").title() }}
+    {{ latest.disease|disease_name }}
   </div>
   {% if latest.confidence %}
   <div class="confidence-label mt-2">
