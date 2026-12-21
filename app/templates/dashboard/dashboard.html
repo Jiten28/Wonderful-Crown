@@ -95,7 +95,7 @@
   const values = {{ chart_values|tojson }};
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
 <script>
   (function () {
@@ -148,7 +148,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduceMotion ? false : undefined,
+          animation: reduceMotion ? false : { duration: 900, easing: "easeOutQuart" },
           plugins: {
             legend: {
               labels: { color: c.text },
@@ -173,7 +173,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduceMotion ? false : undefined,
+          animation: reduceMotion ? false : { duration: 900, easing: "easeOutQuart" },
           plugins: {
             legend: {
               labels: { color: c.text },
@@ -185,7 +185,8 @@
               grid: { color: c.grid },
             },
             y: {
-              ticks: { color: c.textLight },
+              beginAtZero: true,
+              ticks: { color: c.textLight, precision: 0 },
               grid: { color: c.grid },
             },
           },
@@ -195,12 +196,7 @@
 
     buildCharts();
 
-    var toggle = document.getElementById("themeToggle");
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        setTimeout(buildCharts, 60);
-      });
-    }
+    document.addEventListener("wc:themechange", buildCharts);
   })();
 </script>
 

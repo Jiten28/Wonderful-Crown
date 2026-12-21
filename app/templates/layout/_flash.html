@@ -1,0 +1,13 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+<div class="wc-toasts" id="wcToasts" aria-live="polite" aria-atomic="false">
+  {% for category, message in messages %}
+  {% set icon = {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(category, 'bi-info-circle-fill') %}
+  <div class="alert alert-{{ category }} wc-toast" role="{{ 'alert' if category in ('danger', 'warning') else 'status' }}" data-timeout="{{ 8000 if category in ('danger', 'warning') else 5000 }}">
+    <i class="bi {{ icon }} wc-toast__icon" aria-hidden="true"></i>
+    <span class="wc-toast__msg">{{ message }}</span>
+    <button type="button" class="btn-close" aria-label="Dismiss"></button>
+    <span class="wc-toast__timer" aria-hidden="true"></span>
+  </div>
+  {% endfor %}
+</div>
+{% endwith %}

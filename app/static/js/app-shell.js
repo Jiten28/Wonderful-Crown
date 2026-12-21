@@ -1,8 +1,6 @@
 /* =====================================================
-   APP-SHELL — mobile off-canvas drawer.
-   On desktop the rail is always visible (pure CSS); this
-   only wires the hamburger, backdrop, close button, nav
-   taps, and the Escape key for the <=992px drawer.
+   APP-SHELL — mobile off-canvas drawer (<=992px).
+   On desktop the rail is always visible (pure CSS).
 ===================================================== */
 
 (function () {
@@ -13,25 +11,25 @@
   var closeBtn = document.getElementById("appDrawerClose");
   var backdrop = document.getElementById("appDrawerBackdrop");
 
-  function openDrawer() {
-    shell.classList.add("drawer-open");
+  function setOpen(open) {
+    shell.classList.toggle("drawer-open", open);
+    document.body.classList.toggle("wc-scroll-lock", open);
+    if (openBtn) openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open && closeBtn) closeBtn.focus({ preventScroll: true });
   }
 
-  function closeDrawer() {
-    shell.classList.remove("drawer-open");
-  }
+  if (openBtn) openBtn.addEventListener("click", function () { setOpen(true); });
+  if (closeBtn) closeBtn.addEventListener("click", function () { setOpen(false); });
+  if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
 
-  if (openBtn) openBtn.addEventListener("click", openDrawer);
-  if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
-  if (backdrop) backdrop.addEventListener("click", closeDrawer);
-
-  // Navigating (or opening the profile card) closes the drawer on mobile.
-  var links = document.querySelectorAll(".app-nav__link, .app-usercard");
-  for (var i = 0; i < links.length; i++) {
-    links[i].addEventListener("click", closeDrawer);
-  }
+  shell.addEventListener("click", function (e) {
+    if (e.target.closest(".app-nav__link, .app-usercard")) setOpen(false);
+  });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeDrawer();
+    if (e.key === "Escape" && shell.classList.contains("drawer-open")) {
+      setOpen(false);
+      if (openBtn) openBtn.focus();
+    }
   });
 })();

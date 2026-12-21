@@ -99,7 +99,7 @@ content %}
     </thead>
 
     <tbody>
-      {% for p in predictions %}
+      {% for p in predictions|reverse %}
 
       <tr>
         <td>{{ p.disease.replace("_"," ").title() }}</td>
@@ -141,7 +141,7 @@ content %}
   const A_DATES = {{ _dates | tojson }};
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
 <script>
   (function () {
@@ -205,7 +205,7 @@ content %}
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduceMotion ? false : undefined,
+          animation: reduceMotion ? false : { duration: 900, easing: "easeOutQuart" },
           plugins: { legend: { display: false } },
           scales: {
             x: { ticks: { color: c.textLight }, grid: { color: c.grid } },
@@ -237,7 +237,7 @@ content %}
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: reduceMotion ? false : undefined,
+          animation: reduceMotion ? false : { duration: 900, easing: "easeOutQuart" },
           plugins: { legend: { labels: { color: c.text } } },
           scales: {
             x: { ticks: { color: c.textLight }, grid: { color: c.grid } },
@@ -254,12 +254,7 @@ content %}
 
     buildCharts();
 
-    var toggle = document.getElementById("themeToggle");
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        setTimeout(buildCharts, 60);
-      });
-    }
+    document.addEventListener("wc:themechange", buildCharts);
   })();
 </script>
 {% endif %}

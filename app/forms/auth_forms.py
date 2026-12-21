@@ -3,15 +3,21 @@ from wtforms import StringField, PasswordField, SubmitField, BooleanField
 from wtforms.validators import DataRequired, Email, Length, EqualTo
 
 
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
+
+
 class RegisterForm(FlaskForm):
 
     name = StringField(
         "Full Name",
+        filters=[_strip],
         validators=[DataRequired(), Length(min=3, max=100)]
     )
 
     email = StringField(
         "Email",
+        filters=[_strip],
         validators=[DataRequired(), Email()]
     )
 
@@ -24,7 +30,7 @@ class RegisterForm(FlaskForm):
         "Confirm Password",
         validators=[
             DataRequired(),
-            EqualTo("password")
+            EqualTo("password", message="Passwords must match.")
         ]
     )
 
@@ -35,6 +41,7 @@ class LoginForm(FlaskForm):
 
     email = StringField(
         "Email",
+        filters=[_strip],
         validators=[DataRequired(), Email()]
     )
 

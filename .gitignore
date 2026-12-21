@@ -12,3 +12,5 @@ instance/
 
 .claude/
 .impeccable/
+# User uploads (avatars) are runtime data, not source
+app/static/uploads/

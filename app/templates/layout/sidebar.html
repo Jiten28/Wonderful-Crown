@@ -38,6 +38,7 @@
       {% if request.endpoint == 'home.dashboard' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+      {% if request.endpoint == 'home.dashboard' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
     <a
@@ -46,6 +47,7 @@
       {% if request.endpoint == 'prediction.prediction' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-activity"></i><span>AI Prediction</span>
+      {% if request.endpoint == 'prediction.prediction' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
     <a
@@ -54,6 +56,7 @@
       {% if request.endpoint == 'home.medicine' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-capsule"></i><span>Medicine</span>
+      {% if request.endpoint == 'home.medicine' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
     <a
@@ -62,6 +65,7 @@
       {% if request.endpoint == 'home.analytics' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-graph-up-arrow"></i><span>Analytics</span>
+      {% if request.endpoint == 'home.analytics' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
     <a
@@ -70,6 +74,7 @@
       {% if request.endpoint == 'home.doctor' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-heart-pulse"></i><span>AI Doctor</span>
+      {% if request.endpoint == 'home.doctor' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
 
     {% if current_user.is_authenticated and current_user.is_admin %}
@@ -79,6 +84,7 @@
       {% if request.endpoint == 'home.admin' %}aria-current="page"{% endif %}
     >
       <i class="bi bi-shield-lock"></i><span>Admin</span>
+      {% if request.endpoint == 'home.admin' %}<span class="app-nav__indicator" aria-hidden="true"></span>{% endif %}
     </a>
     {% endif %}
   </nav>

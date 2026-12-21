@@ -221,6 +221,10 @@
 }
 
 .toggle-password{
+    background:none;
+    border:0;
+    padding:4px;
+    line-height:1;
     position:absolute;
     top:50%;
     right:18px;

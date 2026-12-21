@@ -3,7 +3,6 @@ from flask import (
     Blueprint,
     render_template,
     send_file,
-    Response,
     flash,
     redirect,
     url_for
@@ -16,7 +15,9 @@ from flask_login import (
 
 import csv
 import os
-from datetime import date
+from collections import Counter
+from datetime import date, datetime
+from functools import lru_cache
 
 from app.models.user import User
 from app.models.prediction_history import PredictionHistory
@@ -26,6 +27,7 @@ from app.forms.booking_forms import BookingForm
 from app import db
 
 from io import BytesIO
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
@@ -89,6 +91,16 @@ SPECIALTIES = [
 
 
 def _load_doctors():
+    """Cached by file mtime — re-read only when doctors.csv changes."""
+    try:
+        mtime = os.path.getmtime(DOCTORS_CSV)
+    except OSError:
+        return {}
+    return _load_doctors_cached(mtime)
+
+
+@lru_cache(maxsize=2)
+def _load_doctors_cached(_mtime):
     """Read doctors.csv into a {specialty: [doctor dicts]} map.
 
     Returns an empty map if the file is missing or unreadable, so the
@@ -157,30 +169,31 @@ def medicine():
 @login_required
 def dashboard():
 
-    predictions = (
-        PredictionHistory.query
-        .filter_by(user_id=current_user.id)
+    base = PredictionHistory.query.filter_by(user_id=current_user.id)
+
+    total_predictions = base.count()
+
+    latest_prediction = (
+        base.order_by(PredictionHistory.created_at.desc()).first()
+    )
+
+    # Aggregate in SQL instead of loading every row into Python
+    rows = (
+        db.session.query(
+            PredictionHistory.disease,
+            db.func.count(PredictionHistory.id),
+        )
+        .filter(
+            PredictionHistory.user_id == current_user.id,
+            PredictionHistory.disease.isnot(None),
+        )
+        .group_by(PredictionHistory.disease)
+        .order_by(db.func.count(PredictionHistory.id).desc())
         .all()
     )
 
-    total_predictions = len(predictions)
-
-    latest_prediction = (
-        predictions[-1]
-        if predictions
-        else None
-    )
-
-    disease_count = {}
-
-    for p in predictions:
-        if p.disease:
-            disease_count[p.disease] = (
-                disease_count.get(p.disease, 0) + 1
-            )
-
-    chart_labels = list(disease_count.keys())
-    chart_values = list(disease_count.values())
+    chart_labels = [d.strip() for d, _ in rows]
+    chart_values = [c for _, c in rows]
 
     return render_template(
         "dashboard/dashboard.html",
@@ -196,38 +209,28 @@ def dashboard():
 @login_required
 def analytics():
 
+    # Oldest -> newest so the confidence trend line reads left to right
     predictions = (
         PredictionHistory.query
         .filter_by(user_id=current_user.id)
+        .order_by(PredictionHistory.created_at.asc())
         .all()
     )
 
     total_predictions = len(predictions)
 
-    disease_count = {}
+    disease_count = Counter(
+        p.disease.strip() for p in predictions if p.disease
+    )
 
-    for p in predictions:
-        if p.disease:
-            disease_count[p.disease] = (
-                disease_count.get(p.disease, 0) + 1
-            )
+    most_predicted = (
+        disease_count.most_common(1)[0][0] if disease_count else None
+    )
 
-    most_predicted = None
-
-    if disease_count:
-        most_predicted = max(
-            disease_count,
-            key=disease_count.get
-        )
-
-    avg_confidence = 0
-
-    if predictions:
-        avg_confidence = round(
-            sum(p.confidence for p in predictions)
-            / total_predictions,
-            2
-        )
+    confidences = [p.confidence for p in predictions if p.confidence is not None]
+    avg_confidence = (
+        round(sum(confidences) / len(confidences), 2) if confidences else 0
+    )
 
     return render_template(
         "dashboard/analytics.html",
@@ -246,7 +249,8 @@ def doctor():
         "dashboard/doctor.html",
         specialties=SPECIALTIES,
         doctors_by_specialty=_load_doctors(),
-        booking_form=BookingForm()
+        booking_form=BookingForm(),
+        today=date.today().isoformat()
     )
 
 
@@ -267,6 +271,20 @@ def book_appointment():
                 "danger"
             )
             return redirect(url_for("home.doctor"))
+
+        if form.appointment_date.data == date.today():
+            slot_start = form.appointment_time.data.split("-")[0].strip()
+            try:
+                start = datetime.strptime(slot_start, "%I:%M %p").time()
+            except ValueError:
+                start = None
+            if start and start <= datetime.now().time():
+                flash(
+                    "That time slot has already passed today. "
+                    "Please pick a later slot or another day.",
+                    "warning"
+                )
+                return redirect(url_for("home.doctor"))
 
         appointment = Appointment(
             user_id=current_user.id,
@@ -447,7 +465,7 @@ def export_pdf():
     intro = Paragraph(
         f"""
         This report contains the prediction history generated by
-        <b>{current_user.name}</b> using the Wonderful Crown Healthcare
+        <b>{escape(current_user.name)}</b> using the Wonderful Crown Healthcare
         Recommendation System.
         """,
         styles["BodyText"]
@@ -467,8 +485,8 @@ def export_pdf():
     for p in predictions:
 
         table_data.append([
-            p.disease.replace("_", " ").title(),
-            f"{p.confidence:.2f} %",
+            (p.disease or "-").replace("_", " ").strip().title(),
+            f"{(p.confidence or 0):.2f} %",
             p.created_at.strftime("%d-%m-%Y")
         ])
 
@@ -563,7 +581,7 @@ def export_excel():
     for p in predictions:
 
         sheet.cell(row=row, column=1).value = (
-            p.disease.replace("_", " ").title()
+            (p.disease or "-").replace("_", " ").strip().title()
         )
 
         sheet.cell(row=row, column=2).value = (
@@ -599,18 +617,3 @@ def export_excel():
         as_attachment=True,
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-
-
-@home_bp.route("/make-admin")
-def make_admin():
-
-    user = User.query.filter_by(
-        email="jiten282003@gmail.com"
-    ).first()
-
-    if user:
-        user.is_admin = True
-        db.session.commit()
-        return "Admin Created Successfully"
-
-    return "User not found"

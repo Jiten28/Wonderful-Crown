@@ -1,5 +1,9 @@
 from app import db
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Appointment(db.Model):
@@ -8,7 +12,8 @@ class Appointment(db.Model):
     user_id = db.Column(
         db.Integer,
         db.ForeignKey("user.id"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     doctor_name = db.Column(db.String(120), nullable=False)
@@ -21,5 +26,5 @@ class Appointment(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow
+        default=_utcnow
     )

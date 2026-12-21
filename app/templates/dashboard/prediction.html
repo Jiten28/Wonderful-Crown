@@ -1,6 +1,10 @@
 {% extends "layout/app_base.html" %} {% block body_attrs %}data-particle-density="low"{% endblock %} {% block css %}
 <link
   rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+/>
+<link
+  rel="stylesheet"
   href="{{ url_for('static', filename='css/dashboard.css') }}"
 />
 {% endblock %} {% block title %}AI Disease Prediction{% endblock %} {% block
@@ -17,26 +21,25 @@ content %}
 </header>
 
 <div class="dashboard-card prediction-form">
-  <form method="POST">
-    <label class="form-label fw-semibold"> Select Symptoms </label>
+  <form method="POST" id="predictForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label class="form-label fw-semibold" for="symptomSelect">Select Symptoms</label>
 
-    <select class="form-select symptom-select" name="symptoms" multiple>
-      {% for symptom in symptoms %}
-      <option value="{{ symptom }}">
-        {{ symptom.replace("_", " ").title() }}
-      </option>
+    <select class="form-select symptom-select" id="symptomSelect" name="symptoms" multiple>
+      {% for value, label in symptoms %}
+      <option value="{{ value }}"{% if value in selected %} selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
 
-    <button type="submit" class="btn btn-primary-custom mt-4">
-      Predict Disease
+    <button type="submit" class="btn btn-primary-custom mt-4 wc-submit" data-loading-text="Analyzing symptoms…">
+      <span class="wc-submit__label"><i class="bi bi-cpu me-2"></i>Predict Disease</span>
     </button>
   </form>
 </div>
 
 {% if result %}
 
-<div class="disease-result-card">
+<div class="disease-result-card" id="predictionResult" tabindex="-1">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-4">
     <div>
       <span class="signal-badge">AI Prediction</span>
@@ -166,8 +169,10 @@ content %}
 
 {% endblock %} {% block js %}
 
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
-  $(document).ready(function () {
+  $(function () {
     $(".symptom-select").select2({
       placeholder: "Search symptoms...",
       allowClear: true,
@@ -180,6 +185,18 @@ content %}
   // Confidence ring: render filled by default (works without JS), then
   // animate 0 -> value for the draw reveal unless reduced motion is set.
   (function () {
+    var result = document.getElementById("predictionResult");
+    if (result) {
+      // Bring the fresh result into view once the page settles
+      window.addEventListener("load", function () {
+        result.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start",
+        });
+        result.focus({ preventScroll: true });
+      });
+    }
+
     var ring = document.getElementById("confidenceRing");
     if (!ring) return;
 

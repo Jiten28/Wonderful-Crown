@@ -1,4 +1,6 @@
-{% extends "layout/base.html" %} {% block css %}
+{% extends "layout/app_base.html" if current_user.is_authenticated else "layout/base.html" %}
+{% block body_attrs %}{% if current_user.is_authenticated %}data-particle-density="low"{% endif %}{% endblock %}
+{% block css %}
 <link
   rel="stylesheet"
   href="{{ url_for('static', filename='css/dashboard.css') }}"
@@ -6,6 +8,21 @@
 {% endblock %} {% block title %}Doctor Recommendation{% endblock %} {% block
 content %}
 
+{% if current_user.is_authenticated %}
+<header class="page-header">
+  <div class="page-header__bar">
+    <div>
+      <span class="wc-eyebrow">Specialist Network</span>
+      <h1>Find the Right Specialist</h1>
+      <p>
+        Browse specialists matched to each condition and book an appointment
+        in a couple of clicks.
+      </p>
+    </div>
+  </div>
+</header>
+<section>
+{% else %}
 <section class="dashboard-hero">
   <div class="container">
     <span class="wc-eyebrow">Specialist Network</span>
@@ -19,6 +36,7 @@ content %}
 </section>
 
 <section class="container py-5">
+{% endif %}
   <div class="row g-4">
     {% for spec in specialties %} {% set doctors =
     doctors_by_specialty.get(spec.name, []) %}
@@ -77,8 +95,7 @@ content %}
         </div>
         {% else %}
         <p class="doctor-roster__empty">
-          No doctors listed yet — add them in
-          <code>app/data/doctors.csv</code>.
+          Specialists for this department are coming soon.
         </p>
         {% endif %}
       </div>
@@ -172,7 +189,12 @@ content %}
       // Block past dates in the picker (the /book route enforces this
       // server-side as well).
       if (dateInput) {
-        dateInput.min = new Date().toISOString().split("T")[0];
+        // Local date (toISOString() is UTC and can be "yesterday" in IST)
+        var now = new Date();
+        dateInput.min = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+          .toISOString()
+          .split("T")[0];
+        if (!dateInput.value) dateInput.value = dateInput.min;
       }
     });
   })();

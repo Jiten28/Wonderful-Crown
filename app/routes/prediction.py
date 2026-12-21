@@ -1,77 +1,57 @@
-from flask import (
-    Blueprint,
-    render_template,
-    request,
-    flash
-)
-from flask_login import login_required
-import json
-import os
-from app.ml.recommend import get_recommendation
-from flask_login import current_user
-from app import db
-from app.models.prediction_history import PredictionHistory
+from flask import Blueprint, flash, render_template, request
+from flask_login import current_user, login_required
 
-from app.ml.predict import predict_disease
+from app import db
+from app.ml.predict import predict_disease, symptoms as all_symptoms
+from app.ml.recommend import get_recommendation
+from app.models.prediction_history import PredictionHistory
 
 prediction_bp = Blueprint("prediction", __name__)
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "ml")
-
-with open(os.path.join(MODEL_DIR, "symptoms.json")) as f:
-    all_symptoms = json.load(f)
+# Pre-computed (value, label) pairs so the template doesn't re-format
+# ~130 option labels on every request.
+SYMPTOM_OPTIONS = [
+    (s, s.replace("_", " ").strip().capitalize()) for s in all_symptoms
+]
+_VALID_SYMPTOMS = set(all_symptoms)
 
 
 @prediction_bp.route("/prediction", methods=["GET", "POST"])
 @login_required
 def prediction():
 
-    print("Prediction Route Called", flush=True)
-
     result = None
+    selected = []
 
     if request.method == "POST":
 
-        selected_symptoms = request.form.getlist("symptoms")
+        # Ignore anything that isn't a known symptom, keep order, drop dupes
+        selected = list(dict.fromkeys(
+            s for s in request.form.getlist("symptoms") if s in _VALID_SYMPTOMS
+        ))
 
-        # Validate input
-        if not selected_symptoms:
+        if not selected:
+            flash("Please select at least one symptom before predicting.", "warning")
+        else:
+            disease, confidence = predict_disease(selected)
 
-            flash(
-                "Please select at least one symptom before predicting.",
-                "warning"
-            )
+            db.session.add(PredictionHistory(
+                user_id=current_user.id,
+                disease=disease,
+                confidence=confidence,
+                symptoms=", ".join(selected),
+            ))
+            db.session.commit()
 
-            return render_template(
-                "dashboard/prediction.html",
-                result=None,
-                symptoms=all_symptoms
-            )
-
-        disease, confidence = predict_disease(selected_symptoms)
-
-        recommendation = get_recommendation(disease)
-        history = PredictionHistory(
-            user_id=current_user.id,
-            disease=disease,
-            confidence=confidence,
-            symptoms=", ".join(selected_symptoms)
-        )
-
-        db.session.add(history)
-        db.session.commit()
-        print(recommendation)
-        result = {
-            "disease": disease,
-            "confidence": confidence,
-            "recommendation": recommendation
-        }
-
-    print("Length:", len(all_symptoms))
-    print("First 10:", all_symptoms[:10], flush=True)
+            result = {
+                "disease": disease,
+                "confidence": confidence,
+                "recommendation": get_recommendation(disease),
+            }
 
     return render_template(
         "dashboard/prediction.html",
         result=result,
-        symptoms=all_symptoms
+        symptoms=SYMPTOM_OPTIONS,
+        selected=set(selected),
     )

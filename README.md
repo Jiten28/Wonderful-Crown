@@ -193,8 +193,6 @@ AI-Healthcare-Recommendation-System
 ├── requirements.txt
 ├── config.py
 ├── run.py
-├── Dockerfile
-├── docker-compose.yml
 └── README.md
 ```
 

@@ -1,4 +1,6 @@
-gsap.registerPlugin(ScrollTrigger);
+const wcHasGsap = typeof window.gsap !== "undefined" && typeof window.ScrollTrigger !== "undefined";
+
+if (wcHasGsap) gsap.registerPlugin(ScrollTrigger);
 
 const wcReduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
@@ -11,9 +13,22 @@ const wcReduceMotion = window.matchMedia(
 const wcNav = document.getElementById("mainNavbar");
 
 if (wcNav) {
-    window.addEventListener("scroll", () => {
+    let ticking = false;
+    const syncNav = () => {
         wcNav.classList.toggle("scrolled", window.scrollY > 40);
-    });
+        ticking = false;
+    };
+    window.addEventListener(
+        "scroll",
+        () => {
+            if (!ticking) {
+                ticking = true;
+                requestAnimationFrame(syncNav);
+            }
+        },
+        { passive: true }
+    );
+    syncNav();
 }
 
 /* ===========================
@@ -46,11 +61,18 @@ function wcFillConsoleRing() {
    natural, fully-visible CSS state.
 =========================== */
 
-if (!wcReduceMotion) {
+if (!wcReduceMotion && wcHasGsap) {
     /* ---- Hero + console load orchestration ---- */
 
-    window.addEventListener("load", () => {
+    const wcHeroIntro = () => {
         const dc = document.getElementById("diagnosticConsole");
+
+        // motion.css pre-hides these (no flash before JS runs);
+        // restore them so gsap.from() has a visible end state.
+        gsap.set(
+            ".hero-copy .eyebrow, .hero-title, .hero-lead, .hero-buttons, .hero-trust, #diagnosticConsole",
+            { opacity: 1 }
+        );
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
@@ -78,7 +100,11 @@ if (!wcReduceMotion) {
                 )
                 .add(() => wcFillConsoleRing());
         }
-    });
+    };
+
+    // Run as soon as the DOM is ready (deferred script) rather than
+    // waiting for every image/font — avoids a visible pop-in.
+    wcHeroIntro();
 
     /* ---- Subtle scroll parallax on the console ---- */
 

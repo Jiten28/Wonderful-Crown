@@ -57,20 +57,16 @@
 
         <div class="mb-3">
           {{ form.email.label(class="form-label") }} {{
-          form.email(class="form-control") }}
+          form.email(class="form-control", autocomplete="email") }}
         </div>
 
         <div class="mb-4">
           {{ form.password.label(class="form-label") }}
 
           <div class="password-wrapper">
-            {{ form.password(class="form-control", id="login_password") }}
+            {{ form.password(class="form-control", autocomplete="current-password") }}
 
-            <i
-              class="bi bi-eye-slash toggle-password"
-              onclick="togglePassword('login_password', this)"
-            >
-            </i>
+            <button type="button" class="bi bi-eye-slash toggle-password" aria-label="Show password" onclick="togglePassword('password', this)"></button>
           </div>
         </div>
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -79,7 +75,7 @@
             form.remember.label(class="form-check-label") }}
           </div>
 
-          <a href="/forgot-password" class="text-decoration-none">
+          <a href="{{ url_for('auth.forgot_password') }}" class="text-decoration-none">
             Forgot Password?
           </a>
         </div>
@@ -97,6 +93,6 @@
 </section>
 
 {% endblock %} {% block js %}
-<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
-<script src="{{ url_for('static', filename='js/cursor-effects.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/cursor-effects.js') }}"></script>
 {% endblock %}

@@ -224,6 +224,17 @@
 
 /* ---------------- Content zone (particle canvas lives here) ---------------- */
 
+/* Particles sit behind the content column only, not the sidebar */
+.app-content-zone #particleCanvas{
+    left:264px;
+}
+
+@media (max-width:992px){
+    .app-content-zone #particleCanvas{
+        left:0;
+    }
+}
+
 .app-content-zone{
     position:relative;
     flex:1;

@@ -1,14 +1,14 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
 from wtforms import StringField, TextAreaField, SelectField, SubmitField
-from wtforms.validators import Optional, Length
+from wtforms.validators import DataRequired, Optional, Length
 
 
 class SettingsForm(FlaskForm):
 
     name = StringField(
         "Full Name",
-        validators=[Length(min=3, max=100)]
+        validators=[DataRequired(), Length(min=3, max=100)]
     )
 
     phone = StringField(

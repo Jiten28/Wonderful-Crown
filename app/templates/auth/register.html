@@ -52,7 +52,7 @@
 
       <p>Join Wonderful Crown</p>
 
-      <form method="POST">
+      <form method="POST" novalidate>
         {{ form.hidden_tag() }}
 
         <div class="mb-3">
@@ -62,20 +62,16 @@
 
         <div class="mb-3">
           {{ form.email.label(class="form-label") }} {{
-          form.email(class="form-control") }}
+          form.email(class="form-control", autocomplete="email") }}
         </div>
 
         <div class="mb-3">
           {{ form.password.label(class="form-label") }}
 
           <div class="password-wrapper">
-            {{ form.password(class="form-control", id="password") }}
+            {{ form.password(class="form-control", autocomplete="new-password") }}
 
-            <i
-              class="bi bi-eye-slash toggle-password"
-              onclick="togglePassword('password', this)"
-            >
-            </i>
+            <button type="button" class="bi bi-eye-slash toggle-password" aria-label="Show password" onclick="togglePassword('password', this)"></button>
           </div>
         </div>
 
@@ -83,14 +79,10 @@
           {{ form.confirm_password.label(class="form-label") }}
 
           <div class="password-wrapper">
-            {{ form.confirm_password(class="form-control", id="confirm_password")
+            {{ form.confirm_password(class="form-control", autocomplete="new-password")
             }}
 
-            <i
-              class="bi bi-eye-slash toggle-password"
-              onclick="togglePassword('confirm_password', this)"
-            >
-            </i>
+            <button type="button" class="bi bi-eye-slash toggle-password" aria-label="Show password" onclick="togglePassword('confirm_password', this)"></button>
           </div>
         </div>
         <div class="password-strength">
@@ -114,6 +106,6 @@
 </section>
 
 {% endblock %} {% block js %}
-<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
-<script src="{{ url_for('static', filename='js/cursor-effects.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/cursor-effects.js') }}"></script>
 {% endblock %}

@@ -1,5 +1,9 @@
 from app import db
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class PredictionHistory(db.Model):
@@ -8,7 +12,8 @@ class PredictionHistory(db.Model):
     user_id = db.Column(
         db.Integer,
         db.ForeignKey("user.id"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     disease = db.Column(db.String(100))
@@ -17,5 +22,6 @@ class PredictionHistory(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow
+        default=_utcnow,
+        index=True
     )

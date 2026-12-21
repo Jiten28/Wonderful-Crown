@@ -1,0 +1,21 @@
+{% extends "layout/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="wc-error">
+  <div class="container">
+    <div class="wc-error__card" data-reveal>
+      <span class="wc-error__code">{{ code }}</span>
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+      <div class="wc-error__actions">
+        <a href="{{ url_for('home.home') }}" class="btn btn-primary-custom">
+          <i class="bi bi-house me-2"></i>Back to home
+        </a>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('home.dashboard') }}" class="btn btn-login">Open dashboard</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
